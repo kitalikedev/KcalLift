@@ -1,0 +1,152 @@
+# DESIGN.md — KcalLift Design System & UI Spec
+
+> **Aesthetic Direction**: **Dark Athletic Minimalism** (inspired by Hevy, Whoop, Linear)  
+> **Core Priorities**: High-contrast numeric clarity, effortless one-handed mobile ergonomics, resilient error/fallback states, and seamless translation to **Expo Mobile (`KcalLift-mobile`)** in Phase 2.
+
+---
+
+## 1. Anti-AI-Slop Rules (Strictly Enforced)
+
+1. **No neon purple/pink/cyan gradients** (`from-purple-500 to-pink-500`, aurora blurs, or mesh backgrounds).
+2. **No glowing neon box-shadows** around cards or action buttons.
+3. **No gratuitous glassmorphism** (`backdrop-blur` clutter over dark surfaces).
+4. **No deeply nested cards**: Maximum 1 flat surface card layer separated by hairline `1px` borders and clean spacing.
+5. **No decorative emojis/stickers** in headings, navigation tabs, or buttons; use crisp monochrome `lucide-react` icons (`strokeWidth={1.75}`).
+6. **No pure `#000000` paired with pure `#FFFFFF`**: Avoid OLED halation by using deep Zinc surfaces and soft off-white ink.
+
+---
+
+## 2. Design Tokens (Tailwind CSS v4 `@theme` & Platform-Agnostic)
+
+Declared in `web/src/app/globals.css` via `@theme` (no `tailwind.config.js`), using semantic token names directly mappable to NativeWind / StyleSheet in Repo 2 (Expo):
+
+| Role | CSS Token | Hex | Usage |
+| :--- | :--- | :--- | :--- |
+| **Canvas** | `--color-bg-canvas` | `#09090B` | Primary app background (Zinc 950) |
+| **Surface** | `--color-bg-surface` | `#111114` | Primary cards, nav bars |
+| **Elevated** | `--color-bg-elevated` | `#18181B` | Inputs, bottom sheets, skeletons, hover (Zinc 900) |
+| **Border Subtle** | `--color-border-subtle` | `#27272A` | Hairline card borders & dividers (Zinc 800) |
+| **Border Strong** | `--color-border-strong` | `#3F3F46` | Focused inputs & active borders (Zinc 700) |
+| **Text Primary** | `--color-text-primary` | `#F4F4F5` | Headings & primary metrics (Zinc 100) |
+| **Text Secondary** | `--color-text-secondary` | `#A1A1AA` | Supporting labels & subtitles (Zinc 400) |
+| **Text Muted** | `--color-text-muted` | `#71717A` | Units, placeholders, timestamps (Zinc 500) |
+| **Brand Accent** | `--color-accent` | `#BEF264` | **Volt Lime** — Primary CTAs, active tabs |
+| **Accent Hover** | `--color-accent-hover` | `#D9F99D` | Hover state for primary CTAs |
+| **Accent FG** | `--color-accent-fg` | `#09090B` | Text/icons on `--color-accent` (> 14:1 contrast) |
+| **Protein** | `--color-macro-protein` | `#38BDF8` | Protein ring & progress bar (Sky 400) |
+| **Carbs** | `--color-macro-carbs` | `#FBBF24` | Carbs ring & progress bar (Amber 400) |
+| **Fat** | `--color-macro-fat` | `#FB7185` | Fat ring & progress bar (Rose 400) |
+| **Success** | `--color-status-success` | `#34D399` | Completed workouts, hit targets |
+| **Warning** | `--color-status-warning` | `#F59E0B` | Low AI confidence, Demo Fallback badge |
+| **Danger** | `--color-status-danger` | `#F43F5E` | Validation errors, destructive actions |
+
+### Typography & Spacing
+- **UI Font**: `Plus Jakarta Sans` (or `Inter`, loaded via `next/font/google`, weights `400/500/600/700`).
+- **Numeric Font**: `JetBrains Mono` + `tabular-nums` mandatory on **all** numbers (Calories, Macro grams, TDEE, weight, portion slider `0.25x`–`2.5x`) so digits never jitter during live scrubbing.
+- **Grid & Radii**: `4px` base grid; Cards `12px` (`rounded-xl`), Buttons/Inputs `8px` (`rounded-lg`); minimum interactive touch target **`44×44px`**.
+
+---
+
+## 3. Responsive Layout, Web Performance & Cross-Platform Readiness
+
+### 3.1. Responsive Breakpoints
+- **Mobile (`< 768px`)**: `56px` compact top header + scrollable content + **4-tab Bottom Navigation Bar** (*Today*, *Log Meal* [Primary CTA], *Workouts*, *Profile*) with `pb-[env(safe-area-inset-bottom)]`.
+- **Desktop (`>= 768px`)**: Fixed `240px` left sidebar (`KcalLift` brand, 4 nav items, **Demo Mode** toggle, daily target summary) + centered `max-w-3xl` content column.
+
+### 3.2. Cross-Platform Mobile Readiness (Repo 2 Expo — iOS & Android)
+- **Zero hover-only interactions**: Every edit, delete, and filter control must be directly tappable on touchscreens.
+- **1:1 Mobile Navigation Mapping**: Bottom Nav ↔ Expo Bottom Tabs; Meal Review & Equipment Filters ↔ Bottom Sheet; `>= 44×44pt` touch targets; `safe-area-inset-top` & `safe-area-inset-bottom`.
+- **Shared Tokens, Zero Runtime Sharing**: Keep semantic token names and `4pt` spacing synced between Tailwind v4 `@theme` (`web/`) and NativeWind/StyleSheet in Repo 2 without coupling Metro and Next.js bundlers.
+
+### 3.3. Web Performance Standards
+- **Client Image Compression**: Resize uploaded meal images (max `1280px` edge) and compress to **WebP `< 500KB`** in-browser before network transmission.
+- **SSR + Prefetching + Code-Splitting**: Use Next.js `<Link prefetch>` for instant tab transitions, `next/dynamic` (with Skeleton fallback) for 7-day charts and the Review Sheet, and `loading="lazy"` on meal history thumbnails (`< 1.5s` target page load).
+
+---
+
+## 4. Mandatory UI States & Friendly Error Pages
+
+1. **Loading State**: Flat `#18181B` Skeleton blocks matching final geometry; AI analysis displays step progress with **Cancel / Enter Manually** actions.
+2. **Empty State**: Dashed `#27272A` container, minimal icon, concise guidance (e.g., *"No exercises match the selected filters"*), and **1 primary CTA** (`Clear Filters` or `Log First Meal`).
+3. **Error State (Inline & Friendly Error Pages)**:
+   - Inline form/AI errors **preserve user-entered photo and notes**, offering immediate **Retry** and **Manual Entry** buttons.
+   - **Friendly Error Pages**: Custom `not-found.tsx` (`404`) and `error.tsx` (`500` Error Boundary) styled in Dark Athletic Minimalism with plain-English copy and a `Back to Dashboard` / `Try Again` CTA (never expose raw stack traces).
+4. **Success & Graceful Demo Fallback**:
+   - When **Demo Mode** is active or AI exceeds `3s`, show a subtle amber banner: *"Demo Fallback active — scrub the portion slider to verify your macros."*
+
+---
+
+## 5. Screen Wireframes
+
+### 5.1. 3-Step TDEE Onboarding (`/onboarding`)
+```text
++--------------------------------------------------+
+|  <-  Set Your Targets                   Step 1/3 |
+|  [==============------------------------------]  |
++--------------------------------------------------+
+|  Sex [Male] [Female]  Age [26] Height [172] Weight|
+|  [ Continue -> ] (#BEF264)                       |
++--------------------------------------------------+
+```
+
+### 5.2. Daily Dashboard, Closed-Loop Insight & Meal Filters (`/dashboard`)
+```text
++--------------------------------------------------+
+|  KcalLift   [Demo Mode: ON/OFF]       < Today >  |
++--------------------------------------------------+
+|  +--------------------------------------------+  |
+|  |  REMAINING             [   Macro Ring    ] |  |
+|  |  1,140 kcal              P 69% | C 54%     |  |
+|  |  1,260 / 2,400 eaten     F 50%             |  |
+|  |  [================----------------------]  |  |
+|  +--------------------------------------------+  |
+|  +--------------------------------------------+  |
+|  | [Training Day • Upper Body] -38g Protein   |  |
+|  | Quick add: 150g chicken breast or Greek yg |  |
+|  +--------------------------------------------+  |
+|  +--------------------------------------------+  |
+|  |  7-Day Calorie Trend (Chart)               |  |
+|  +--------------------------------------------+  |
+|  Meal History   [Search...] [Meal v] [Calories]  |
+|  +--------------------------------------------+  |
+|  | [WebP] Grilled Chicken Rice Bowl   640 kcal|  |
+|  |        Lunch • P 52g C 68g F 14g           |  |
+|  +--------------------------------------------+  |
++--------------------------------------------------+
+```
+
+### 5.3. Dual-Mode Calorie Logger & Portion Slider (`/log`)
+```text
++--------------------------------------------------+
+|  Log Meal                        [Manual Entry]  |
++--------------------------------------------------+
+|  [ Camera / Upload Photo (Auto WebP < 500KB) ]   |
+|  Quick Note: [ 1 bowl beef pho, iced coffee... ] |
+|  [   Analyze with AI   ] (#BEF264)               |
++--------------------------------------------------+
+|  --- REVIEW & ADJUST PORTION (HUMAN-IN-LOOP) --- |
+|  Portion Multiplier: [ 1.00x ]                   |
+|  0.25x [=========O=================] 2.50x       |
+|  Item 1: Beef Pho (350g)                   [x]   |
+|  Kcal [480]   P [34]    C [58]    F [12]         |
+|  [   Save Meal to Log   ] (#BEF264)              |
++--------------------------------------------------+
+```
+
+### 5.4. Adaptive Workouts & Dynamic Exercise Library (`/workouts`)
+```text
++--------------------------------------------------+
+|  Workouts               [My Split] [Library]     |
++--------------------------------------------------+
+|  --- MY SPLIT (Match Score 96/100) ---           |
+|  Upper / Lower 4-Day • This Week: 2/4 Done [✓]   |
+|  --- EXERCISE LIBRARY (Dynamic Filter) ---       |
+|  [ Search exercises... ]                         |
+|  Muscle: [All][Chest][Back][Legs][Shoulders][Arm]|
+|  Equip:  [All][Full Gym][Dumbbell][Bodyweight]   |
+|  +--------------------------------------------+  |
+|  | Lat Pulldown • Back • Full Gym • Interm.   |  |
+|  | 3×10–12 • Rest 90s                         |  |
+|  +--------------------------------------------+  |
++--------------------------------------------------+
+```
