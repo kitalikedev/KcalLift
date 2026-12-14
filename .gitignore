@@ -1,0 +1,30 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+*.swp
+
+# Dependencies & Build Artifacts
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Go Backend Artifacts
+backend/bin/
+backend/tmp/
+*.exe
+*.test
+*.out
+
+# Logs & Local Temp Storage
+*.log
+tmp/
+uploads/
