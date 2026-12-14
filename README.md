@@ -205,6 +205,7 @@ erDiagram
 
 ## 5. Additional Resources
 
+- **UI Wireframes (Figma & PNG Sheets)**: [`docs/wireframes/`](./docs/wireframes/) • [Figma Design File](https://www.figma.com/design/QH8yqClbKPfpmQl1O8hKjc)
 - **Live Demo (Web & API)**: *(Updated in Sprint 5)*
 - **API Documentation (Scalar / Swagger, `openapi.json` & `API_DOCS.md`)**: *(Available at `/docs` in Sprint 4)*
 - **Walkthrough Video**: *(Updated in Sprint 5)*
