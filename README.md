@@ -67,8 +67,19 @@ docker compose exec backend go run ./cmd/seed
 - **Dashboard & Closed-Loop Sync**: Macro donut/ring chart, daily calorie progress bar, 7-day trend chart, Training/Rest Day status, and a deterministic **Smart Daily Protein/Food Insight** powered by `food_references`.
 - **Observability & Monitoring**: Structured `slog` JSON logs, error webhook alerts, GORM slow query detection (`> 200ms`), `pprof`, Swagger/Scalar UI, and Prometheus + Grafana dashboards.
 
-### Screenshots
-> *(Screenshots will be added upon completion of Sprint 2 and Sprint 5.)*
+### UI Previews & Screenshots
+
+#### Responsive Shell & Core Screens (Figma Wireframes)
+| Tokens & App Shell (`375px` / `>= 768px`) | Daily Dashboard & Closed-Loop Sync |
+| :---: | :---: |
+| ![Tokens and App Shell](docs/wireframes/00-tokens-and-app-shell.png) | ![Daily Dashboard and Closed-Loop Sync](docs/wireframes/03-dashboard-sync.png) |
+
+| Dual-Mode Calorie Logger & Portion Slider | Adaptive Workouts & Profile |
+| :---: | :---: |
+| ![Calorie Logger and Portion Slider](docs/wireframes/04-calorie-logger-slider.png) | ![Workouts and Profile](docs/wireframes/05-workouts-and-profile.png) |
+
+#### Live Production Captures
+> *(Live runtime screenshots will be added upon completion of Sprint 2 and Sprint 5.)*
 
 | View | Preview |
 | :--- | :--- |
