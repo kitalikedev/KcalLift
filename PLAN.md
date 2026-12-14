@@ -36,7 +36,7 @@
 ### Sprint 1 — Web Foundation & Design System
 - [x] `#2` (`feat/issue-2-web-scaffold`): Scaffold `web/` (Next.js 16 App Router, TS strict, Tailwind v4 `@theme` tokens, `pnpm`, `lucide-react`, `zod`), configure `Plus Jakarta Sans` + `JetBrains Mono` (`tabular-nums`), and build friendly `not-found.tsx` (`404`) & `error.tsx` (`500`) pages.
 - [x] `#23` (`docs/web-wireframes`): Design full web UI wireframes in Figma and export lightweight PNG sheets into `docs/wireframes/` (`00`–`05`).
-- [ ] `#3` (`feat/issue-3-ui-primitives-shell`): Build `web/src/components/ui/` primitives (`Button`, `Card`, `Input`, `Slider`, `Badge`, `ProgressBar`, `Skeleton`, `EmptyState`) and responsive App Shell (`<Link prefetch>`, mobile Bottom Nav with safe-area, desktop Sidebar with **Demo Mode** toggle).
+- [x] `#3` (`feat/issue-3-ui-primitives-shell`): Build `web/src/components/ui/` primitives (`Button`, `Card`, `Input`, `Slider`, `Badge`, `ProgressBar`, `Skeleton`, `EmptyState`) and responsive App Shell (`<Link prefetch>`, mobile Bottom Nav with safe-area, desktop Sidebar with **Demo Mode** toggle).
 - [ ] `#4` (`feat/issue-4-webp-mock-contract`): Implement client-side **WebP `< 500KB`** image compressor, UI `zod` validators, Thin-Client **Mock API Adapter** (`{ data, meta, error }`), and Unit Tests.
 
 ### Sprint 2 — Core Web Experience & Demo Flows
