@@ -17,7 +17,7 @@ This skill ensures every implementation step traces back to the root specificati
    - Read `PRD.md` to confirm MVP scope, engineering quality standards, and Definition of Done.
    - Read `ARCHITECTURE.md` to verify the locked tech stack, layered architecture, normalized data model, API contracts, caching/monitoring requirements, and documented pitfalls.
    - Read `DESIGN.md` for UI/UX criteria, dynamic filtering expectations, error pages, and required UI states.
-   - Read `PLAN.md` and `GEMINI.md` to confirm the active phase, Sprint, Issue ID, branching rules, and verification/coverage gates.
+   - Read `docs/specs/PLAN.md` and `AGENTS.md` to confirm the active phase, Sprint, Issue ID, branching rules, and verification/coverage gates.
 2. **Research Before Locking the Plan**:
    - Check the latest stable versions and breaking pitfalls of any framework, ORM, SDK, monitoring tool, or external API used in the task before writing steps into `PLAN.md`.
 3. **Decompose by Sprint & Phase Labels**:

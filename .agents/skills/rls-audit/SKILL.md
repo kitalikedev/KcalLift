@@ -4,17 +4,17 @@ description: >-
   Audits database normalization/indexes, ORM transactions, authentication,
   token scopes/RBAC/ownership, CSRF/XSS defenses, upload validation, rate
   limiting, cache invalidation, secret hygiene, and API docs against
-  ARCHITECTURE.md and GEMINI.md. Use this skill before applying migrations,
+  ARCHITECTURE.md and AGENTS.md. Use this skill before applying migrations,
   writing backend services/handlers, or modifying auth, cache, and upload/AI routes.
 ---
 
 # RLS & Security Audit — Auth, Data Integrity & API Hardening
 
-This skill audits persistence, authorization (RBAC/token scopes/row policies), caching safety, input sanitization, and API documentation against `ARCHITECTURE.md` and `GEMINI.md` before backend changes are finalized.
+This skill audits persistence, authorization (RBAC/token scopes/row policies), caching safety, input sanitization, and API documentation against `docs/specs/ARCHITECTURE.md` and `AGENTS.md` before backend changes are finalized.
 
 ## Mandatory 6-Point Audit
 
-Read the schema, transaction, security, caching, monitoring, and API contract sections in `ARCHITECTURE.md` and the red lines in `GEMINI.md`, then inspect every layer:
+Read the schema, transaction, security, caching, monitoring, and API contract sections in `docs/specs/ARCHITECTURE.md` and the red lines in `AGENTS.md`, then inspect every layer:
 
 1. **Authentication, Token Scopes & Authorization (AuthN / AuthZ / RBAC)**:
    - Every protected endpoint enforces verified authentication (never trust unverified client cookies/sessions).
