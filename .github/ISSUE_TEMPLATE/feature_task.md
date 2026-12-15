@@ -10,7 +10,7 @@ assignees: []
 - **Sprint**: `Sprint X`
 - **Phase**: `phase-1-core` or `phase-2-platform`
 - **Topic Branch**: `feat/issue-<number>-<short-slug>`
-- **References**: `PRD.md`, `ARCHITECTURE.md`, `DESIGN.md`, `PLAN.md`, `GEMINI.md`
+- **References**: `docs/specs/PRD.md`, `docs/specs/ARCHITECTURE.md`, `docs/specs/DESIGN.md`, `docs/specs/PLAN.md`, `AGENTS.md`
 
 ## 2. Objective
 Concise description of the single feature or engineering milestone covered by this issue.
@@ -19,7 +19,7 @@ Concise description of the single feature or engineering milestone covered by th
 - [ ] Matches the scope and contracts defined in `PRD.md` and `ARCHITECTURE.md`.
 - [ ] (UI) Complies with `DESIGN.md` (responsive `375px–1440px`, Loading/Empty/Error/Success + Demo Fallback, anti-AI-slop).
 - [ ] (Backend/API) Enforces Clean Architecture, atomic DB transactions, JWT Token Scopes/ownership, input validation/sanitization, and cache invalidation.
-- [ ] Includes automated tests meeting `GEMINI.md` thresholds (`> 70%` backend coverage in Phase 2).
+- [ ] Includes automated tests meeting `AGENTS.md` thresholds (`> 70%` backend coverage in Phase 2).
 - [ ] Passes all verification gates (`typecheck`, `lint`, `build` / `go vet`, `go test -race`, `go build`).
 
 ## 4. Git Workflow
