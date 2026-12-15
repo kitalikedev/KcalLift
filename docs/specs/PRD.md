@@ -77,7 +77,7 @@
 | **Frameworks & UX** | Idiomatic Go (Gin/GORM) & Next.js/Tailwind v4; responsive `375px–1440px`; usability, aesthetics, user-friendliness | `DESIGN.md` / `@impeccable` |
 | **Data Integrity** | 3NF PostgreSQL schema, `golang-migrate`, indexes, 1-command Seeder, validation/sanitization, ACID DB Transactions | `ARCHITECTURE.md` / `@rls-audit` |
 | **API Security & Docs** | JWT AuthN + Token Scopes/RBAC + ownership checks, standardized `{ data, meta, error }` envelope, auto-generated `openapi.json` + Scalar (`/docs`) + `API_DOCS.md` | `@rls-audit` / `@review` |
-| **External AI Resilience** | `context.WithTimeout`, retry policy, HTTP error handling, **Graceful Demo Fallback**, strict secret isolation | `GEMINI.md` / `@qa-guard` |
+| **External AI Resilience** | `context.WithTimeout`, retry policy, HTTP error handling, **Graceful Demo Fallback**, strict secret isolation | `AGENTS.md` / `@qa-guard` |
 | **Scale & Caching** | Bounded Goroutines Worker Pool, Redis + `Cache-Control`/`ETag` + Cache Invalidation on writes, zero N+1 queries | `ARCHITECTURE.md` / `@review` |
 | **Testing** | Automated Unit, Integration & API test suites exceeding **70% code coverage** | `@qa-guard` / `@review` |
 | **Web Performance** | Client-side WebP `< 500KB`, `next/dynamic` code-splitting, `<Link prefetch>`, lazy images (`< 1.5s` load target) | `DESIGN.md` / `@impeccable` |
@@ -101,5 +101,5 @@ An Issue / PR is complete and ready to merge (`Closes #N`) only when:
 1. Developed on a dedicated topic branch (`feat/issue-N-...`), with small atomic commits referencing `#N` and a PR linked via the repository template.
 2. Matches the MVP scope in `PRD.md` and architectural constraints in `ARCHITECTURE.md`.
 3. Satisfies `DESIGN.md` (all 4 UI states + Demo Fallback, responsive `375px–1440px`, zero AI-slop).
-4. Passes all Verification Gates in `GEMINI.md`, including **> 70% code coverage** for Phase 2 backend domain and API suites.
-5. Keeps `PLAN.md` checkboxes and `README.md` documentation (setup, features, ERD, API links) up to date.
+4. Passes all Verification Gates in `AGENTS.md`, including **> 70% code coverage** for Phase 2 backend domain and API suites.
+5. Respects strict PR scope separation (`Closes #N` auto-closes issues on merge; `docs/specs/PLAN.md` and `README.md` updates are batched in dedicated `docs` PRs).
