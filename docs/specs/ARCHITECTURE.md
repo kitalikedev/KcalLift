@@ -78,12 +78,11 @@ Repository 1 (`KcalLift`: `backend/` + `web/`) is strictly isolated from Reposit
 ```text
 KcalLift/
 ├── README.md
-├── PRD.md
-├── ARCHITECTURE.md
-├── DESIGN.md
-├── PLAN.md
-├── GEMINI.md
+├── AGENTS.md
 ├── API_DOCS.md
+├── docs/
+│   ├── specs/                      # PRD.md, ARCHITECTURE.md, DESIGN.md, PLAN.md
+│   └── wireframes/                 # Lightweight wireframe previews
 ├── docker-compose.yml              # backend, web, postgres, redis, minio, prometheus, grafana
 ├── .env.example
 ├── .github/

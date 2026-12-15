@@ -2,9 +2,9 @@
 
 > **Operating Rules**:
 > 1. **1 Issue = 1 Topic Branch (`feat/issue-N-...`) = 1 PR = 1 Session**.
-> 2. Read all 5 root specifications (`PRD.md`, `ARCHITECTURE.md`, `DESIGN.md`, `PLAN.md`, `GEMINI.md`) before writing code.
+> 2. Read all 5 core specifications (`docs/specs/PRD.md`, `docs/specs/ARCHITECTURE.md`, `docs/specs/DESIGN.md`, `docs/specs/PLAN.md`, `AGENTS.md`) before writing code.
 > 3. **Two-Phase Delivery**: Complete **Phase 1 (`phase-1-core`, Sprints 1–2)** before starting **Phase 2 (`phase-2-platform`, Sprints 3–5)**.
-> 4. **Git Hygiene**: Write plain, readable atomic commits starting with an action verb (no colon prefixes), split multi-file changes by logical concern, link every commit to its Issue (`Refs #N` / `Closes #N`), and pass `qa-guard` (`> 70%` backend coverage in Phase 2) + `review`.
+> 4. **Git Hygiene**: Write plain, revertible atomic commits starting with an action verb (no colon prefixes), keep PR scopes strictly separated (`feat` vs `docs`/`chore`), use `Closes #N` in PR descriptions (batch `PLAN.md` checkbox updates once at Sprint end), and pass `qa-guard` (`> 70%` backend coverage in Phase 2) + `review`.
 
 ---
 

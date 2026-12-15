@@ -18,7 +18,7 @@ This skill enforces visual restraint, usability/aesthetics/user-friendliness, re
    - Keep UI components decoupled from business calculations and raw network logic according to `ARCHITECTURE.md`.
 2. **Eliminate AI-Slop Patterns**:
    - Reject decorative neon gradients, glow shadows, excessive blur/glassmorphism, deeply nested cards, pure black/white glare, and decorative emojis/stickers inside controls.
-   - Follow all styling conventions and static utility rules documented in `ARCHITECTURE.md` and `GEMINI.md`.
+   - Follow all styling conventions and static utility rules documented in `docs/specs/ARCHITECTURE.md` and `AGENTS.md`.
 3. **Verify Usability, Dynamic Filtering & Friendly Error Pages**:
    - Confirm responsive layouts across narrow mobile and wide desktop viewports with zero unintended horizontal overflow, accessible touch targets, no hover-only critical controls, and safe-area padding.
    - Ensure dynamic filter bars/controls remain uncluttered and offer clear empty-filter recovery actions.

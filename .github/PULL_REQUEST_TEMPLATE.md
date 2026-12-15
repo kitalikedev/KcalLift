@@ -5,11 +5,11 @@ Closes #
 - Concise summary of changes and phase (`phase-1-core` or `phase-2-platform`).
 
 ## Engineering Checklist
-- [ ] Verified alignment with `PRD.md`, `ARCHITECTURE.md`, `DESIGN.md`, `PLAN.md`, and `GEMINI.md`.
+- [ ] Verified alignment with `docs/specs/PRD.md`, `docs/specs/ARCHITECTURE.md`, `docs/specs/DESIGN.md`, `docs/specs/PLAN.md`, and `AGENTS.md`.
 - [ ] Confirmed no `.env*`, hardcoded secrets, or debug leftovers are included.
 - [ ] (UI) Verified `375px–1440px` responsiveness and Loading/Empty/Error/Fallback states (`@impeccable`).
 - [ ] (Backend/API) Verified AuthN/Token Scopes, DB transactions, cache invalidation, and synced `openapi.json` (`@rls-audit`).
-- [ ] Updated `PLAN.md` checkboxes and `README.md` (if architecture, schema, or deliverables changed).
+- [ ] Confirmed strict PR scope separation (no unrelated `README.md` edits, agent rule updates, or standalone roadmap-ticking commits).
 
 ## Verification Gate & Test Coverage (`@qa-guard`)
 Paste actual command results after the final edit:
