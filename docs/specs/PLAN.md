@@ -37,13 +37,14 @@
 - [x] `#2` (`feat/issue-2-web-scaffold`): Scaffold `web/` (Next.js 16 App Router, TS strict, Tailwind v4 `@theme` tokens, `pnpm`, `lucide-react`, `zod`), configure `Plus Jakarta Sans` + `JetBrains Mono` (`tabular-nums`), and build friendly `not-found.tsx` (`404`) & `error.tsx` (`500`) pages.
 - [x] `#23` (`docs/web-wireframes`): Design full web UI wireframes in Figma and export lightweight PNG sheets into `docs/wireframes/` (`00`–`05`).
 - [x] `#3` (`feat/issue-3-ui-primitives-shell`): Build `web/src/components/ui/` primitives (`Button`, `Card`, `Input`, `Slider`, `Badge`, `ProgressBar`, `Skeleton`, `EmptyState`) and responsive App Shell (`<Link prefetch>`, mobile Bottom Nav with safe-area, desktop Sidebar with **Demo Mode** toggle).
-- [ ] `#4` (`feat/issue-4-webp-mock-contract`): Implement client-side **WebP `< 500KB`** image compressor, UI `zod` validators, Thin-Client **Mock API Adapter** (`{ data, meta, error }`), and Unit Tests.
+- [x] `#28` (`feat/issue-28-editorial-landing`): Refactor `/` to Editorial Athletic Minimalism (`hero-athlete.webp`, `habit-nutrition.webp`, `habit-training.webp`, pill CTAs, asymmetric Habit Bento grid).
+- [x] `#4` (`feat/issue-4-webp-mock-contract`): Implement client-side **WebP `< 500KB`** image compressor, UI `zod` validators, Thin-Client **Mock API Adapter** (`{ data, meta, error }`), and Unit Tests.
 
 ### Sprint 2 — Core Web Experience & Demo Flows
-- [ ] `#5` (`feat/issue-5-auth-onboarding-ui`): Build `/login` and `/signup` screens (CSRF + per-field validation + 1-click Demo login) and 3-step TDEE Onboarding stepper (`/onboarding`).
-- [ ] `#6` (`feat/issue-6-dashboard-ui`): Build `/dashboard` with Macro Ring, Calorie progress bar, **Closed-Loop Sync** strip (Training/Rest Day + Smart Daily Insight), `next/dynamic` 7-day trend chart, and dynamic meal history filters.
-- [ ] `#7` (`feat/issue-7-calorie-logger-ui`): Build `/log` Dual-Mode Calorie Logger (photo WebP + natural-language note), **Human-in-the-Loop Portion Slider (`0.25x`–`2.5x`)**, item editor, Graceful Demo Fallback (`> 3s`), and nutrition disclaimer.
-- [ ] `#8` (`feat/issue-8-workouts-profile-ui`): Build `/workouts` (adaptive split view, weekly completion toggle, and dynamic Exercise Library filters) and `/profile` (body metrics, daily weight logger, TDEE recalculation).
+- [x] `#5` (`feat/issue-5-auth-onboarding-ui`): Build `/login` and `/signup` screens (CSRF + per-field validation + 1-click Demo login) and 3-step TDEE Onboarding stepper (`/onboarding`).
+- [x] `#6` (`feat/issue-6-dashboard-ui`): Build `/dashboard` with Macro Ring, Calorie progress bar, **Closed-Loop Sync** strip (Training/Rest Day + Smart Daily Insight), `next/dynamic` 7-day trend chart, and dynamic meal history filters.
+- [x] `#7` (`feat/issue-7-calorie-logger-ui`): Build `/log` Dual-Mode Calorie Logger (photo WebP + natural-language note), **Human-in-the-Loop Portion Slider (`0.25x`–`2.5x`)**, item editor, Graceful Demo Fallback (`> 3s`), and nutrition disclaimer.
+- [x] `#8` (`feat/issue-8-workouts-profile-ui`): Build `/workouts` (adaptive split view, weekly completion toggle, and dynamic Exercise Library filters) and `/profile` (body metrics, daily weight logger, TDEE recalculation).
 
 ---
 
