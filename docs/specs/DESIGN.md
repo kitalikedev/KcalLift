@@ -78,6 +78,12 @@ Declared in `web/src/app/globals.css` via `@theme` (no `tailwind.config.js`), us
 
 ## 5. Screen Wireframes
 
+### 5.0. Editorial Athletic Landing (`/`)
+- **Canvas & Width**: Full-bleed dark editorial surface (`max-w-6xl`) using matte olive-charcoal ambient depth (`#161A0F` → `#09090B`) behind the hero focal athlete image (zero purple/pink neon gradients or glowing drop-shadows).
+- **Top Navigation Bar**: Brand mark (`KcalLift`) + concise anchor links (`Overview`, `TDEE`, `Logger`, `Workouts`) + high-contrast pill `Sign in` CTA (`#BEF264` on `#09090B`).
+- **Asymmetric Two-Column Hero**: Left column carries crisp display typography (*"Fuel Your Training. Own Every Macro."*), 2-line value summary, pill primary CTA (`Start Free`), secondary demo action (`Try Demo Live`), and real feature capability summary (`Mifflin-St Jeor • Gemini Vision • 0.25x–2.5x Slider` — zero fabricated review counts or vanity stats). Right column displays the art-directed studio athlete asset (`hero-athlete.webp`) with clean visual breathing room.
+- **Asymmetric Habit Bento Section**: Left editorial copy (*"Build Daily Habits That Stick"*), paired with a tall primary photography card (`habit-nutrition.webp`), a top-right Volt Lime `#BEF264` statement block (*"Stop Guessing. Start Tracking."*), and a secondary studio training card (`habit-training.webp`).
+
 ### 5.1. 3-Step TDEE Onboarding (`/onboarding`)
 ```text
 +--------------------------------------------------+
