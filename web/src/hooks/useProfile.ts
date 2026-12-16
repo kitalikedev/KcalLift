@@ -1,0 +1,158 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createWeightLogSchema, updateProfileSchema } from "@/lib/validators";
+import { kcalliftApi } from "@/services/api";
+import { formatIsoDate } from "@/services/mock/seed";
+import type { UserProfile, WeightLog } from "@/types/api";
+
+export function useProfile() {
+  const router = useRouter();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [weights, setWeights] = useState<WeightLog[]>([]);
+  const [weightKg, setWeightKg] = useState<number>(74.5);
+  const [weightNote, setWeightNote] = useState("");
+  const [todayIso, setTodayIso] = useState<string>("");
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [isLoggingWeight, setIsLoggingWeight] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  const reload = useCallback(() => {
+    setRefreshTick((t) => t + 1);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setIsLoading(true);
+      setError(null);
+      const currentDay = formatIsoDate();
+      const [profRes, weightRes] = await Promise.all([
+        kcalliftApi.profile.get(),
+        kcalliftApi.profile.listWeights(),
+      ]);
+      if (cancelled) return;
+      setTodayIso(currentDay);
+      if (profRes.error) {
+        setError(profRes.error.message);
+      } else if (weightRes.error) {
+        setError(weightRes.error.message);
+      } else {
+        setProfile(profRes.data);
+        setWeightKg(profRes.data.current_weight_kg);
+        setWeights(weightRes.data);
+      }
+      setIsLoading(false);
+    }
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshTick]);
+
+  const updateField = useCallback(
+    <K extends keyof UserProfile>(key: K, value: UserProfile[K]) => {
+      setProfile((prev) => (prev ? { ...prev, [key]: value } : prev));
+      setStatusMessage(null);
+    },
+    [],
+  );
+
+  const saveProfile = useCallback(async () => {
+    if (!profile) return;
+    setError(null);
+    setStatusMessage(null);
+
+    const parsed = updateProfileSchema.safeParse({
+      display_name: profile.display_name,
+      sex: profile.sex,
+      age: Number(profile.age),
+      height_cm: Number(profile.height_cm),
+      current_weight_kg: Number(profile.current_weight_kg),
+      activity_level: profile.activity_level,
+      goal: profile.goal,
+      experience_level: profile.experience_level,
+      equipment: profile.equipment,
+      workout_days_per_week: Number(profile.workout_days_per_week),
+    });
+
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "Check profile fields.");
+      return;
+    }
+
+    setIsSavingProfile(true);
+    try {
+      const res = await kcalliftApi.profile.update(parsed.data);
+      if (res.error) {
+        setError(res.error.message);
+        return;
+      }
+      setProfile(res.data);
+      setStatusMessage("Profile & TDEE targets recalculated and saved.");
+    } finally {
+      setIsSavingProfile(false);
+    }
+  }, [profile]);
+
+  const logWeight = useCallback(async () => {
+    setError(null);
+    setStatusMessage(null);
+    const parsed = createWeightLogSchema.safeParse({
+      weight_kg: Number(weightKg),
+      logged_date: todayIso || formatIsoDate(),
+      note: weightNote,
+    });
+
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "Enter a valid weight.");
+      return;
+    }
+
+    setIsLoggingWeight(true);
+    try {
+      const res = await kcalliftApi.profile.logWeight(parsed.data);
+      if (res.error) {
+        setError(res.error.message);
+        return;
+      }
+      setWeightNote("");
+      setStatusMessage(
+        `Logged ${res.data.weight_kg} kg and recalculated daily TDEE targets.`,
+      );
+      reload();
+    } finally {
+      setIsLoggingWeight(false);
+    }
+  }, [reload, todayIso, weightKg, weightNote]);
+
+  const logout = useCallback(async () => {
+    await kcalliftApi.auth.logout();
+    router.push("/login");
+  }, [router]);
+
+  return {
+    profile,
+    weights,
+    weightKg,
+    setWeightKg,
+    weightNote,
+    setWeightNote,
+    isLoading,
+    isSavingProfile,
+    isLoggingWeight,
+    error,
+    statusMessage,
+    reload,
+    updateField,
+    saveProfile,
+    logWeight,
+    logout,
+  };
+}
