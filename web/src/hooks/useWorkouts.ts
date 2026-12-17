@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { showToast } from "@/hooks/useToast";
 import type { ExerciseFilterInput } from "@/lib/validators";
 import { kcalliftApi } from "@/services/api";
 import type { Exercise, WorkoutRecommendation } from "@/types/api";
@@ -21,10 +22,12 @@ export function useWorkouts() {
   const [filters, setFilters] = useState<ExerciseFilterInput>(
     DEFAULT_EXERCISE_FILTERS,
   );
-  const [isLoading, setIsLoading] = useState(true);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isToggling, setIsToggling] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
+  const hasLoadedRef = useRef(false);
 
   const reload = useCallback(() => {
     setRefreshTick((t) => t + 1);
@@ -33,7 +36,11 @@ export function useWorkouts() {
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      setIsLoading(true);
+      if (hasLoadedRef.current) {
+        setIsRefreshing(true);
+      } else {
+        setIsInitialLoading(true);
+      }
       setError(null);
       const [recRes, exRes] = await Promise.all([
         kcalliftApi.workouts.getRecommendation(),
@@ -45,10 +52,12 @@ export function useWorkouts() {
       } else if (exRes.error) {
         setError(exRes.error.message);
       } else {
+        hasLoadedRef.current = true;
         setRecommendation(recRes.data);
         setExercises(exRes.data);
       }
-      setIsLoading(false);
+      setIsInitialLoading(false);
+      setIsRefreshing(false);
     }
 
     void load();
@@ -83,6 +92,12 @@ export function useWorkouts() {
           setError(res.error.message);
           return;
         }
+        const completed = !("removed" in res.data);
+        showToast({
+          title: completed ? "Session marked complete" : "Session completion undone",
+          description: "Closed-Loop Training Day sync updated on Dashboard.",
+          tone: completed ? "success" : "info",
+        });
         reload();
       } finally {
         setIsToggling(false);
@@ -106,7 +121,8 @@ export function useWorkouts() {
     exercises,
     filters,
     hasActiveFilters,
-    isLoading,
+    isInitialLoading,
+    isRefreshing,
     isToggling,
     error,
     reload,

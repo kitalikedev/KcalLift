@@ -2,7 +2,12 @@ import { forwardRef, type ButtonHTMLAttributes } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "glass"
+  | "ghost"
+  | "danger";
 export type ButtonSize = "md" | "lg";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
@@ -10,6 +15,8 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     "bg-accent text-accent-fg font-semibold hover:bg-accent-hover disabled:opacity-50",
   secondary:
     "border border-border-subtle bg-bg-elevated text-text-primary font-medium hover:border-border-strong disabled:opacity-50",
+  glass:
+    "glass-pill text-text-primary font-medium hover:border-white/25 hover:bg-bg-elevated/80 disabled:opacity-50",
   ghost:
     "bg-transparent text-text-secondary font-medium hover:bg-bg-elevated hover:text-text-primary disabled:opacity-50",
   danger:
@@ -33,7 +40,7 @@ export function getButtonClassName({
   className?: string;
 }): string {
   return cn(
-    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg transition-colors disabled:cursor-not-allowed",
+    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg transition-all duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:active:scale-100",
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
     fullWidth && "w-full",

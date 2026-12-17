@@ -42,6 +42,9 @@ export function MealReviewSheet({
   saveError,
   onSave,
 }: MealReviewSheetProps) {
+  const baseCalories = Math.round(
+    items.reduce((acc, it) => acc + it.calories, 0),
+  );
   const totalCalories = Math.round(
     items.reduce((acc, it) => acc + it.calories * portionMultiplier, 0),
   );
@@ -56,7 +59,7 @@ export function MealReviewSheet({
   );
 
   return (
-    <Card variant="accent" className="space-y-5">
+    <Card variant="glass" className="animate-sheet-enter space-y-5 border-accent/45">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold tracking-tight text-text-primary">
@@ -105,12 +108,22 @@ export function MealReviewSheet({
       />
 
       {/* Interactive 0.25x - 2.50x Portion Slider */}
-      <div className="space-y-3 rounded-xl border border-accent/50 bg-bg-elevated p-4">
+      <div className="space-y-3 rounded-xl border border-accent/45 bg-bg-elevated/90 p-4">
         <Slider
           label="Portion Multiplier"
           value={portionMultiplier}
           onChange={onChangePortionMultiplier}
         />
+
+        {portionMultiplier !== 1 ? (
+          <p className="font-mono text-[11px] text-text-secondary tabular-nums">
+            1.00x baseline: <span className="text-text-primary">{baseCalories} kcal</span>{" "}
+            &rarr;{" "}
+            <span className="font-semibold text-accent">
+              {portionMultiplier.toFixed(2)}x: {totalCalories} kcal
+            </span>
+          </p>
+        ) : null}
 
         <div className="grid grid-cols-4 gap-2 border-t border-border-subtle pt-3 font-mono text-xs tabular-nums">
           <div>

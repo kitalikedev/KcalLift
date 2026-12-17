@@ -35,6 +35,7 @@ export default function ProfilePage() {
     isLoggingWeight,
     error,
     statusMessage,
+    targetDelta,
     reload,
     updateField,
     saveProfile,
@@ -73,10 +74,22 @@ export default function ProfilePage() {
       {statusMessage ? (
         <div
           role="status"
-          className="flex items-center gap-2.5 rounded-xl border border-status-success/50 bg-bg-surface px-4 py-3 text-xs text-status-success"
+          className="glass-surface animate-fade-slide-up flex flex-col gap-1.5 rounded-xl border-status-success/45 px-4 py-3 text-xs text-status-success"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-          <span>{statusMessage}</span>
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+            <span className="font-medium">{statusMessage}</span>
+          </div>
+          {targetDelta ? (
+            <p className="pl-6 font-mono text-[11px] text-text-secondary tabular-nums">
+              TDEE {targetDelta.prevTdee.toLocaleString()} &rarr;{" "}
+              <span className="text-text-primary">{targetDelta.nextTdee.toLocaleString()} kcal</span>{" "}
+              &bull; Target {targetDelta.prevCalories.toLocaleString()} &rarr;{" "}
+              <span className="font-semibold text-accent">
+                {targetDelta.nextCalories.toLocaleString()} kcal
+              </span>
+            </p>
+          ) : null}
         </div>
       ) : null}
 

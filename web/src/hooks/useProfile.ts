@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { notifyProfileUpdated } from "@/hooks/useProfileTargets";
+import { showToast } from "@/hooks/useToast";
 import { createWeightLogSchema, updateProfileSchema } from "@/lib/validators";
 import { kcalliftApi } from "@/services/api";
 import { formatIsoDate } from "@/services/mock/seed";
@@ -20,6 +22,12 @@ export function useProfile() {
   const [isLoggingWeight, setIsLoggingWeight] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [targetDelta, setTargetDelta] = useState<{
+    prevTdee: number;
+    nextTdee: number;
+    prevCalories: number;
+    nextCalories: number;
+  } | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
 
   const reload = useCallback(() => {
@@ -88,6 +96,8 @@ export function useProfile() {
     }
 
     setIsSavingProfile(true);
+    const prevTdee = profile.tdee;
+    const prevCalories = profile.target_calories;
     try {
       const res = await kcalliftApi.profile.update(parsed.data);
       if (res.error) {
@@ -95,6 +105,18 @@ export function useProfile() {
         return;
       }
       setProfile(res.data);
+      setTargetDelta({
+        prevTdee,
+        nextTdee: res.data.tdee,
+        prevCalories,
+        nextCalories: res.data.target_calories,
+      });
+      notifyProfileUpdated();
+      showToast({
+        title: "Profile & targets updated",
+        description: `Daily target: ${res.data.target_calories.toLocaleString()} kcal (TDEE ${res.data.tdee.toLocaleString()} kcal).`,
+        tone: "success",
+      });
       setStatusMessage("Profile & TDEE targets recalculated and saved.");
     } finally {
       setIsSavingProfile(false);
@@ -116,6 +138,8 @@ export function useProfile() {
     }
 
     setIsLoggingWeight(true);
+    const prevTdee = profile?.tdee ?? null;
+    const prevCalories = profile?.target_calories ?? null;
     try {
       const res = await kcalliftApi.profile.logWeight(parsed.data);
       if (res.error) {
@@ -123,6 +147,26 @@ export function useProfile() {
         return;
       }
       setWeightNote("");
+      const updatedProfileRes = await kcalliftApi.profile.get();
+      if (
+        !updatedProfileRes.error &&
+        updatedProfileRes.data &&
+        prevTdee !== null &&
+        prevCalories !== null
+      ) {
+        setTargetDelta({
+          prevTdee,
+          nextTdee: updatedProfileRes.data.tdee,
+          prevCalories,
+          nextCalories: updatedProfileRes.data.target_calories,
+        });
+      }
+      notifyProfileUpdated();
+      showToast({
+        title: `Logged ${res.data.weight_kg} kg`,
+        description: "Body weight history and daily targets recalculated.",
+        tone: "success",
+      });
       setStatusMessage(
         `Logged ${res.data.weight_kg} kg and recalculated daily TDEE targets.`,
       );
@@ -130,7 +174,7 @@ export function useProfile() {
     } finally {
       setIsLoggingWeight(false);
     }
-  }, [reload, todayIso, weightKg, weightNote]);
+  }, [profile?.target_calories, profile?.tdee, reload, todayIso, weightKg, weightNote]);
 
   const logout = useCallback(async () => {
     await kcalliftApi.auth.logout();
@@ -149,6 +193,7 @@ export function useProfile() {
     isLoggingWeight,
     error,
     statusMessage,
+    targetDelta,
     reload,
     updateField,
     saveProfile,

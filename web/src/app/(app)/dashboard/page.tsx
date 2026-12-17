@@ -34,7 +34,8 @@ export default function DashboardPage() {
     hasActiveFilters,
     summary,
     meals,
-    isLoading,
+    isInitialLoading,
+    isRefreshing,
     isMutating,
     error,
     reload,
@@ -97,14 +98,14 @@ export default function DashboardPage() {
         </Card>
       ) : null}
 
-      {isLoading || !summary ? (
+      {isInitialLoading || !summary ? (
         <div className="space-y-4">
           <SkeletonCard />
           <SkeletonCard />
           <SkeletonCard />
         </div>
       ) : (
-        <>
+        <div className="animate-fade-slide-up space-y-6">
           {/* Hero Calorie Progress + SVG Macro Ring */}
           <Card className="space-y-5">
             <CardHeader className="flex-col sm:flex-row sm:items-center">
@@ -172,13 +173,14 @@ export default function DashboardPage() {
             meals={meals}
             filters={filters}
             hasActiveFilters={hasActiveFilters}
+            isRefreshing={isRefreshing}
             isMutating={isMutating}
             onUpdateFilter={updateFilter}
             onClearFilters={clearFilters}
             onEditMeal={updateMealTitleOrPortion}
             onDeleteMeal={deleteMeal}
           />
-        </>
+        </div>
       )}
     </div>
   );

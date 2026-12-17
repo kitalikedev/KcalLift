@@ -23,6 +23,7 @@ type MealHistorySectionProps = {
   meals: MealLog[];
   filters: DashboardFilters;
   hasActiveFilters: boolean;
+  isRefreshing: boolean;
   isMutating: boolean;
   onUpdateFilter: <K extends keyof DashboardFilters>(
     key: K,
@@ -55,6 +56,7 @@ export function MealHistorySection({
   meals,
   filters,
   hasActiveFilters,
+  isRefreshing,
   isMutating,
   onUpdateFilter,
   onClearFilters,
@@ -80,9 +82,16 @@ export function MealHistorySection({
   return (
     <section aria-label="Meal history" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold tracking-tight text-text-primary">
-          Meal History
-        </h2>
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-lg font-semibold tracking-tight text-text-primary">
+            Meal History
+          </h2>
+          {isRefreshing ? (
+            <Badge tone="neutral" mono>
+              Updating...
+            </Badge>
+          ) : null}
+        </div>
         <Link
           href="/log"
           prefetch
@@ -176,9 +185,9 @@ export function MealHistorySection({
         </div>
       </Card>
 
-      {/* Inline Edit Panel */}
+      {/* Inline Liquid Glass Edit Sheet */}
       {editingMeal ? (
-        <Card variant="accent" className="space-y-4">
+        <Card variant="glass" className="animate-sheet-enter space-y-4 border-accent/45">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-text-primary">
               Edit Meal Entry
@@ -244,7 +253,11 @@ export function MealHistorySection({
           }
         />
       ) : (
-        <div className="space-y-3">
+        <div
+          className={`space-y-3 transition-opacity duration-200 ${
+            isRefreshing ? "opacity-65" : "opacity-100"
+          }`}
+        >
           {meals.map((meal) => (
             <Card key={meal.id} padded={false} className="p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

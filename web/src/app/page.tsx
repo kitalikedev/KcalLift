@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Camera, Dumbbell, Flame, Play, SlidersHorizontal } from "lucide-react";
+import { WorkflowShowcase } from "@/components/features/landing/WorkflowShowcase";
 
 const CAPABILITIES = [
   {
@@ -31,62 +32,70 @@ export default function HomePage() {
     <div className="flex min-h-dvh flex-col bg-bg-canvas text-text-primary">
       {/* Editorial Hero Canvas */}
       <div className="relative overflow-hidden border-b border-border-subtle bg-linear-to-br from-[#161B0E] via-bg-canvas to-bg-canvas">
-        <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 sm:px-6 lg:px-8">
-          <Link
-            href="/"
-            prefetch
-            className="flex min-h-11 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-accent-fg">
-              <Flame className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <span className="text-lg font-bold tracking-tight text-text-primary">
-              KcalLift
-            </span>
-          </Link>
+        <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0D0F0A]/72 backdrop-blur-xl saturate-150">
+          <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+            <Link
+              href="/"
+              prefetch
+              className="flex min-h-11 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-accent-fg">
+                <Flame className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <span className="text-lg font-bold tracking-tight text-text-primary">
+                KcalLift
+              </span>
+            </Link>
 
-          <nav
-            aria-label="Landing navigation"
-            className="hidden items-center gap-7 md:flex"
-          >
-            <a
-              href="#overview"
-              className="text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
+            <nav
+              aria-label="Landing navigation"
+              className="hidden items-center gap-7 md:flex"
             >
-              Overview
-            </a>
-            <a
-              href="#tdee"
-              className="text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
-            >
-              TDEE Engine
-            </a>
-            <a
-              href="#logger"
-              className="text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
-            >
-              Meal Logger
-            </a>
-            <a
-              href="#workouts"
-              className="text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
-            >
-              Workouts
-            </a>
-          </nav>
+              <a
+                href="#workflow"
+                className="text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
+              >
+                How It Works
+              </a>
+              <a
+                href="#overview"
+                className="text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
+              >
+                Overview
+              </a>
+              <a
+                href="#tdee"
+                className="text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
+              >
+                TDEE Engine
+              </a>
+              <a
+                href="#logger"
+                className="text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
+              >
+                Meal Logger
+              </a>
+              <a
+                href="#workouts"
+                className="text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
+              >
+                Workouts
+              </a>
+            </nav>
 
-          <Link
-            href="/login"
-            prefetch
-            className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover active:scale-[0.99]"
-          >
-            Login
-          </Link>
+            <Link
+              href="/login"
+              prefetch
+              className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-accent-fg transition-all duration-150 hover:bg-accent-hover active:scale-[0.98]"
+            >
+              Login
+            </Link>
+          </div>
         </header>
 
         <main>
-          <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 pt-6 pb-14 sm:px-6 md:pt-10 md:pb-20 lg:grid-cols-12 lg:gap-12 lg:px-8">
-            <div className="space-y-6 lg:col-span-6">
+          <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 pt-8 pb-14 sm:px-6 md:pt-12 md:pb-20 lg:grid-cols-12 lg:gap-12 lg:px-8">
+            <div className="animate-fade-slide-up space-y-6 lg:col-span-6">
               <h1 className="text-4xl font-bold tracking-tight text-text-primary sm:text-5xl lg:text-[3.35rem] lg:leading-[1.06]">
                 Fuel Your Training.
                 <br />
@@ -103,7 +112,7 @@ export default function HomePage() {
                 <Link
                   href="/onboarding"
                   prefetch
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-7 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover active:scale-[0.99]"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-7 text-sm font-semibold text-accent-fg transition-all duration-150 hover:bg-accent-hover active:scale-[0.98]"
                 >
                   Start Free
                   <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -111,7 +120,7 @@ export default function HomePage() {
                 <Link
                   href="/dashboard"
                   prefetch
-                  className="inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full border border-border-subtle bg-bg-surface px-5 text-sm font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-bg-elevated"
+                  className="glass-pill inline-flex min-h-11 items-center justify-center gap-2.5 rounded-full px-5 text-sm font-medium text-text-primary transition-all duration-150 hover:border-white/25 active:scale-[0.98]"
                 >
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-status-danger text-bg-canvas">
                     <Play className="h-3 w-3 fill-current" strokeWidth={2} aria-hidden="true" />
@@ -127,25 +136,44 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="relative lg:col-span-6">
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border-subtle/70 bg-[#12160D]">
+            <div className="animate-fade-slide-up relative lg:col-span-6">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/12 bg-[#12160D]">
                 <Image
                   src="/images/hero-athlete.webp"
                   alt="Athlete driving mid-stride in matte black training apparel"
                   width={1200}
                   height={896}
                   priority
-                  className="h-full w-full object-cover object-center"
+                  className="h-full w-full object-cover object-center transition-transform duration-500 ease-out hover:scale-[1.02]"
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-linear-to-t from-bg-canvas/75 via-transparent to-transparent"
+                  className="pointer-events-none absolute inset-0 bg-linear-to-t from-bg-canvas/80 via-transparent to-transparent"
                 />
+
+                {/* Compact Liquid Glass Telemetry Pill */}
+                <div className="glass-pill absolute right-3 bottom-3 left-3 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 sm:right-auto sm:left-4 sm:max-w-sm">
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-wider text-text-muted">
+                      Live Daily Telemetry
+                    </p>
+                    <p className="font-mono text-sm font-bold text-text-primary tabular-nums">
+                      1,140 <span className="text-xs font-normal text-accent">kcal left</span>
+                    </p>
+                  </div>
+                  <div className="border-l border-white/12 pl-3 font-mono text-[11px] text-text-secondary tabular-nums">
+                    <p className="text-text-primary">P 120g &bull; C 125g &bull; F 35g</p>
+                    <p className="text-[10px] text-accent">Training Day &bull; Upper Body</p>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
         </main>
       </div>
+
+      {/* Interactive Product Walkthrough */}
+      <WorkflowShowcase />
 
       {/* Asymmetric Habit Bento Section */}
       <section
@@ -211,7 +239,7 @@ export default function HomePage() {
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 bg-linear-to-t from-bg-canvas/90 via-bg-canvas/20 to-transparent"
             />
-            <div className="absolute inset-x-0 bottom-0 p-5">
+            <div className="glass-surface absolute right-3 bottom-3 left-3 rounded-xl p-4">
               <p className="text-base font-semibold text-text-primary">
                 A Balanced Routine Fuels Every Goal
               </p>
@@ -226,7 +254,7 @@ export default function HomePage() {
             <Link
               href="/log"
               prefetch
-              className="flex min-h-32 flex-col justify-between rounded-2xl bg-accent p-5 text-accent-fg transition-colors hover:bg-accent-hover"
+              className="flex min-h-32 flex-col justify-between rounded-2xl bg-accent p-5 text-accent-fg transition-all duration-150 hover:bg-accent-hover active:scale-[0.98]"
             >
               <div className="flex items-center justify-between">
                 <Camera className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
@@ -239,7 +267,7 @@ export default function HomePage() {
               </p>
             </Link>
 
-            <div className="relative min-h-[210px] flex-1 overflow-hidden rounded-2xl border border-border-subtle bg-bg-surface">
+            <div className="relative min-h-[210px] flex-1 overflow-hidden rounded-2xl border border-white/12 bg-bg-surface">
               <Image
                 src="/images/habit-training.webp"
                 alt="Athlete performing single-arm dumbbell row in a dark studio gym"
@@ -252,7 +280,7 @@ export default function HomePage() {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bg-linear-to-t from-bg-canvas/85 via-transparent to-transparent"
               />
-              <p className="absolute inset-x-0 bottom-0 p-4 text-xs font-medium text-text-primary">
+              <p className="glass-pill absolute right-3 bottom-3 left-3 rounded-xl px-3.5 py-2.5 text-xs font-medium text-text-primary">
                 Adaptive Splits &bull; Dynamic Exercise Library
               </p>
             </div>

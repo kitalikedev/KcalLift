@@ -29,6 +29,12 @@ const MealReviewSheet = dynamic(
 
 const MEAL_TYPES: readonly MealType[] = ["breakfast", "lunch", "dinner", "snack"];
 
+const SAMPLE_QUICK_NOTES: readonly string[] = [
+  "1 bowl beef pho",
+  "Grilled chicken breast 180g + jasmine rice",
+  "Greek yogurt + whey scoop + banana",
+];
+
 export default function LogMealPage() {
   const {
     mealType,
@@ -170,17 +176,32 @@ export default function LogMealPage() {
           ) : null}
         </div>
 
-        <Textarea
-          label="Quick Note"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder='e.g. "Grilled chicken breast 180g, 1 cup jasmine rice" or "1 bowl beef pho"'
-          helperText="Supports English and Vietnamese dishes."
-        />
+        <div className="space-y-2.5">
+          <Textarea
+            label="Quick Note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder='e.g. "Grilled chicken breast 180g, 1 cup jasmine rice" or "1 bowl beef pho"'
+            helperText="Supports English and Vietnamese dishes."
+          />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-mono text-[11px] text-text-muted">Try sample:</span>
+            {SAMPLE_QUICK_NOTES.map((sample) => (
+              <button
+                key={sample}
+                type="button"
+                onClick={() => setNote(sample)}
+                className="min-h-8 cursor-pointer rounded-full border border-border-subtle bg-bg-elevated px-3 text-[11px] font-medium text-text-secondary transition-colors hover:border-accent/50 hover:text-text-primary active:scale-[0.98]"
+              >
+                {sample}
+              </button>
+            ))}
+          </div>
+        </div>
 
         {/* Loading State with Cancel / Enter Manually */}
         {isAnalyzing ? (
-          <div className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-bg-elevated p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="animate-fade-slide-up flex flex-col gap-3 rounded-xl border border-accent/35 bg-bg-elevated p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5 text-sm text-text-primary">
               <Loader2 className="h-4 w-4 animate-spin text-accent" strokeWidth={2} />
               <span>Estimating foods &amp; macros...</span>

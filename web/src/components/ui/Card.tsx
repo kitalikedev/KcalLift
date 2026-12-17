@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 export type CardVariant =
   | "default"
   | "elevated"
+  | "glass"
   | "accent"
   | "warning"
   | "dashed";
@@ -11,7 +12,8 @@ export type CardVariant =
 const CARD_VARIANT_CLASSES: Record<CardVariant, string> = {
   default: "border border-border-subtle bg-bg-surface",
   elevated: "border border-border-subtle bg-bg-elevated",
-  accent: "border border-accent/60 bg-bg-surface",
+  glass: "glass-surface",
+  accent: "glass-card-accent",
   warning: "border border-status-warning/60 bg-bg-surface",
   dashed: "border border-dashed border-border-subtle bg-bg-surface",
 };
