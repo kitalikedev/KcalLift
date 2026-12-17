@@ -9,7 +9,7 @@
 
 1. **No neon purple/pink/cyan gradients** (`from-purple-500 to-pink-500`, aurora blurs, or mesh backgrounds).
 2. **No glowing neon box-shadows** around cards or action buttons.
-3. **No gratuitous glassmorphism** (`backdrop-blur` clutter over dark surfaces).
+3. **Purposeful Liquid Glass only (zero gratuitous blur clutter)**: Reserve translucent blurred surfaces strictly for floating chrome, navigation bars/docks, sheets, toasts, and focal overlay cards — never stack blurred cards over dense data tables or reduce text contrast below WCAG AA (`4.5:1`).
 4. **No deeply nested cards**: Maximum 1 flat surface card layer separated by hairline `1px` borders and clean spacing.
 5. **No decorative emojis/stickers** in headings, navigation tabs, or buttons; use crisp monochrome `lucide-react` icons (`strokeWidth={1.75}`).
 6. **No pure `#000000` paired with pure `#FFFFFF`**: Avoid OLED halation by using deep Zinc surfaces and soft off-white ink.
@@ -40,10 +40,12 @@ Declared in `web/src/app/globals.css` via `@theme` (no `tailwind.config.js`), us
 | **Warning** | `--color-status-warning` | `#F59E0B` | Low AI confidence, Demo Fallback badge |
 | **Danger** | `--color-status-danger` | `#F43F5E` | Validation errors, destructive actions |
 
-### Typography & Spacing
+### Typography, Spacing, Liquid Glass & Motion
 - **UI Font**: `Plus Jakarta Sans` (or `Inter`, loaded via `next/font/google`, weights `400/500/600/700`).
 - **Numeric Font**: `JetBrains Mono` + `tabular-nums` mandatory on **all** numbers (Calories, Macro grams, TDEE, weight, portion slider `0.25x`–`2.5x`) so digits never jitter during live scrubbing.
-- **Grid & Radii**: `4px` base grid; Cards `12px` (`rounded-xl`), Buttons/Inputs `8px` (`rounded-lg`); minimum interactive touch target **`44×44px`**.
+- **Grid & Radii**: `4px` base grid; Cards `12px` (`rounded-xl`), Floating Docks/Pills `16px–9999px`, Buttons/Inputs `8px` (`rounded-lg`); minimum interactive touch target **`44×44px`**.
+- **Liquid Glass Surface System**: Translucent dark Zinc surface (`rgba(17, 17, 20, 0.72)`), `backdrop-blur-xl saturate-150`, crisp hairline specular border (`rgba(255, 255, 255, 0.12)`), and subtle top-edge inner reflection (`inset 0 1px 0 rgba(255, 255, 255, 0.08)`). Keep Repo 2 (`KcalLift-mobile`) parity by mapping `.glass-surface` / `.glass-nav` cleanly to native translucent blur views (`expo-blur` + `1px` specular border) post-v1.0.
+- **Purposeful Motion System**: Hardware-composited CSS transitions & keyframes (`150–350ms`, `cubic-bezier(0.22, 1, 0.36, 1)`) for sheet/toast entrances, SVG ring/chart interpolation, filter state feedback, and tactile press feedback (`active:scale-[0.98]`), with strict `@media (prefers-reduced-motion: reduce)` fallbacks and zero heavy runtime animation libraries.
 
 ---
 
@@ -80,9 +82,9 @@ Declared in `web/src/app/globals.css` via `@theme` (no `tailwind.config.js`), us
 
 ### 5.0. Editorial Athletic Landing (`/`)
 - **Canvas & Width**: Full-bleed dark editorial surface (`max-w-6xl`) using matte olive-charcoal ambient depth (`#161A0F` → `#09090B`) behind the hero focal athlete image (zero purple/pink neon gradients or glowing drop-shadows).
-- **Top Navigation Bar**: Brand mark (`KcalLift`) + concise anchor links (`Overview`, `TDEE`, `Logger`, `Workouts`) + high-contrast pill `Sign in` CTA (`#BEF264` on `#09090B`).
-- **Asymmetric Two-Column Hero**: Left column carries crisp display typography (*"Fuel Your Training. Own Every Macro."*), 2-line value summary, pill primary CTA (`Start Free`), secondary demo action (`Try Demo Live`), and real feature capability summary (`Mifflin-St Jeor • Gemini Vision • 0.25x–2.5x Slider` — zero fabricated review counts or vanity stats). Right column displays the art-directed studio athlete asset (`hero-athlete.webp`) with clean visual breathing room.
-- **Asymmetric Habit Bento Section**: Left editorial copy (*"Build Daily Habits That Stick"*), paired with a tall primary photography card (`habit-nutrition.webp`), a top-right Volt Lime `#BEF264` statement block (*"Stop Guessing. Start Tracking."*), and a secondary studio training card (`habit-training.webp`).
+- **Top Navigation Bar**: Sticky **Liquid Glass** header bar (`backdrop-blur-xl`, subtle specular rim) with brand mark (`KcalLift`), concise anchor links (`Overview`, `How It Works`, `TDEE`, `Logger`, `Workouts`), and high-contrast pill `Login` CTA (`#BEF264` on `#09090B`).
+- **Asymmetric Two-Column Hero**: Left column carries crisp display typography (*"Fuel Your Training. Own Every Macro."*), 2-line value summary, pill primary CTA (`Start Free`), secondary demo action (`Try Demo Live`), and real feature capability summary (`Mifflin-St Jeor • Gemini Vision • 0.25x–2.5x Slider` — zero fabricated review counts or vanity stats). Right column displays the art-directed studio athlete asset (`hero-athlete.webp`) framed with a compact floating **Liquid Glass Telemetry Pill** illustrating live remaining calories, P/C/F targets, and Training Day sync.
+- **Interactive Workflow Switcher ("How KcalLift Works") & Asymmetric Habit Bento**: Interactive 3-step product walkthrough (*1. TDEE Engine → 2. Photo/Note + 0.25x–2.50x Slider → 3. Closed-Loop Sync*) letting visitors inspect each core flow and jump directly into the live tool, paired with the asymmetric Habit Bento showcasing `habit-nutrition.webp`, Volt Lime `#BEF264` statement block (*"Stop Guessing. Start Tracking."*), and `habit-training.webp`.
 
 ### 5.1. 3-Step TDEE Onboarding (`/onboarding`)
 ```text
