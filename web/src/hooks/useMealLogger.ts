@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useDemoMode } from "@/hooks/useDemoMode";
+import { showToast } from "@/hooks/useToast";
 import {
   compressImageToWebP,
   type CompressedImageResult,
@@ -247,6 +248,11 @@ export function useMealLogger() {
         setSaveError(res.error.message);
         return;
       }
+      showToast({
+        title: "Meal saved to log",
+        description: `${res.data.title} (${res.data.total_calories.toLocaleString()} kcal) added to Dashboard.`,
+        tone: "success",
+      });
       router.push("/dashboard");
     } finally {
       setIsSaving(false);

@@ -55,7 +55,8 @@ export default function WorkoutsPage() {
     exercises,
     filters,
     hasActiveFilters,
-    isLoading,
+    isInitialLoading,
+    isRefreshing,
     isToggling,
     error,
     reload,
@@ -132,13 +133,13 @@ export default function WorkoutsPage() {
         </Card>
       ) : null}
 
-      {isLoading ? (
+      {isInitialLoading ? (
         <div className="space-y-4">
           <SkeletonCard />
           <SkeletonCard />
         </div>
       ) : activeTab === "split" && recommendation && program ? (
-        <div className="space-y-5">
+        <div className="animate-fade-slide-up space-y-5">
           <Card variant="accent" className="space-y-4">
             <CardHeader>
               <div>
@@ -267,7 +268,7 @@ export default function WorkoutsPage() {
                     </div>
 
                     {expanded ? (
-                      <p className="mt-3 border-t border-border-subtle pt-3 text-xs leading-relaxed text-text-secondary">
+                      <p className="animate-fade-slide-up mt-3 border-t border-border-subtle pt-3 text-xs leading-relaxed text-text-secondary">
                         {item.exercise.cue}
                       </p>
                     ) : null}
@@ -368,9 +369,16 @@ export default function WorkoutsPage() {
             </div>
 
             <div className="flex items-center justify-between text-xs text-text-muted">
-              <span className="font-mono tabular-nums">
-                Showing {exercises.length} exercises
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="font-mono tabular-nums">
+                  Showing {exercises.length} exercises
+                </span>
+                {isRefreshing ? (
+                  <Badge tone="neutral" mono>
+                    Updating...
+                  </Badge>
+                ) : null}
+              </div>
               {hasActiveFilters ? (
                 <Button variant="ghost" onClick={clearFilters} className="text-xs">
                   Clear Filters
@@ -391,7 +399,11 @@ export default function WorkoutsPage() {
               }
             />
           ) : (
-            <div className="space-y-3">
+            <div
+              className={`space-y-3 transition-opacity duration-200 ${
+                isRefreshing ? "opacity-65" : "opacity-100"
+              }`}
+            >
               {exercises.map((ex) => (
                 <Card key={ex.id} className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
