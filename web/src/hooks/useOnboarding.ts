@@ -2,6 +2,8 @@
 
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
+import { notifyProfileUpdated } from "@/hooks/useProfileTargets";
+import { showToast } from "@/hooks/useToast";
 import {
   onboardingPayloadSchema,
   onboardingStep1Schema,
@@ -179,6 +181,12 @@ export function useOnboarding() {
         setSubmitError(res.error.message);
         return;
       }
+      notifyProfileUpdated();
+      showToast({
+        title: "Targets saved",
+        description: `${res.data.target_calories.toLocaleString()} kcal daily budget is active.`,
+        tone: "success",
+      });
       router.push("/dashboard");
     } finally {
       setIsSaving(false);
