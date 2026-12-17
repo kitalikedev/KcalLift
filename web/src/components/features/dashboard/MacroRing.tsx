@@ -55,6 +55,7 @@ export function MacroRing({
             strokeWidth="10"
             strokeDasharray={`${pDash} ${circumference}`}
             strokeDashoffset={0}
+            className="transition-[stroke-dasharray,stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none"
           />
           <circle
             cx="50"
@@ -65,6 +66,7 @@ export function MacroRing({
             strokeWidth="10"
             strokeDasharray={`${cDash} ${circumference}`}
             strokeDashoffset={-pDash}
+            className="transition-[stroke-dasharray,stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none"
           />
           <circle
             cx="50"
@@ -75,6 +77,7 @@ export function MacroRing({
             strokeWidth="10"
             strokeDasharray={`${fDash} ${circumference}`}
             strokeDashoffset={-(pDash + cDash)}
+            className="transition-[stroke-dasharray,stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none"
           />
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { showToast } from "@/hooks/useToast";
 import { kcalliftApi } from "@/services/api";
 import { formatIsoDate, getOffsetIsoDate } from "@/services/mock/seed";
 import type {
@@ -49,10 +50,12 @@ export function useDashboard() {
   const [filters, setFilters] = useState<DashboardFilters>(DEFAULT_FILTERS);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [meals, setMeals] = useState<MealLog[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
+  const hasLoadedRef = useRef(false);
 
   const reload = useCallback(() => {
     setRefreshTick((t) => t + 1);
@@ -63,7 +66,11 @@ export function useDashboard() {
     async function load() {
       const currentToday = formatIsoDate();
       const resolvedDate = selectedDate ?? currentToday;
-      setIsLoading(true);
+      if (hasLoadedRef.current) {
+        setIsRefreshing(true);
+      } else {
+        setIsInitialLoading(true);
+      }
       setError(null);
       const bounds = rangeBounds(filters.calorieRange);
       const [sumRes, mealsRes] = await Promise.all([
@@ -89,10 +96,12 @@ export function useDashboard() {
       } else if (mealsRes.error) {
         setError(mealsRes.error.message);
       } else {
+        hasLoadedRef.current = true;
         setSummary(sumRes.data);
         setMeals(mealsRes.data);
       }
-      setIsLoading(false);
+      setIsInitialLoading(false);
+      setIsRefreshing(false);
     }
 
     void load();
@@ -155,6 +164,11 @@ export function useDashboard() {
           setError(res.error.message);
           return;
         }
+        showToast({
+          title: `Added ${food.name}`,
+          description: `+${food.calories_per_serving} kcal • +${food.protein_g}g protein synced to today.`,
+          tone: "success",
+        });
         reload();
       } finally {
         setIsMutating(false);
@@ -189,6 +203,11 @@ export function useDashboard() {
           setError(res.error.message);
           return;
         }
+        showToast({
+          title: "Meal updated",
+          description: `${title} (${portionMultiplier.toFixed(2)}x) saved.`,
+          tone: "success",
+        });
         reload();
       } finally {
         setIsMutating(false);
@@ -206,6 +225,11 @@ export function useDashboard() {
           setError(res.error.message);
           return;
         }
+        showToast({
+          title: "Meal removed",
+          description: "Daily calories and macro ring updated.",
+          tone: "info",
+        });
         reload();
       } finally {
         setIsMutating(false);
@@ -227,7 +251,8 @@ export function useDashboard() {
     hasActiveFilters,
     summary,
     meals,
-    isLoading,
+    isInitialLoading,
+    isRefreshing,
     isMutating,
     error,
     reload,
