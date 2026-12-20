@@ -10,11 +10,11 @@
 
 ## Verified Library Versions & Pitfalls
 
-- **Go (`1.26+`) + Gin + GORM + `golang-migrate` + `swaggo/swag`**:
+- **Go (`1.27.5`) + Gin + GORM + `golang-migrate` + Embedded OpenAPI `3.0.3`**:
   - Never pass `*gin.Context` into Goroutines; copy values and use `context.Background()` with timeout.
   - Propagate `c.Request.Context()` into all DB/Redis/External API calls; wrap multi-table writes in `db.WithContext(ctx).Transaction(...)`.
   - GORM `Updates(&struct)` skips zero values (`0`, `false`, `""`) — use `map[string]any` or `.Select(...)`; always check `errors.Is(err, gorm.ErrRecordNotFound)`.
-  - `swaggo/swag`: keep blank import `_ "<module>/docs"`, declare named top-level DTO structs, and regenerate `openapi.json` via `swag init` on every API change.
+  - Keep `backend/docs/openapi.json` (embedded via `backend/docs/embed.go`) and `API_DOCS.md` updated whenever handlers or DTOs change.
 - **Gemini AI (`google.golang.org/genai`)**:
   - Never use legacy `github.com/google/generative-ai-go/genai`. Wrap calls with `context.WithTimeout` (`3.5s`), structured `ResponseSchema`, 1 transient retry, and **Graceful Demo Fallback**.
 - **Next.js `16.5.x` + Tailwind CSS `4.3.x`**:
@@ -45,6 +45,7 @@
 - [x] `#6` (`feat/issue-6-dashboard-ui`): Build `/dashboard` with Macro Ring, Calorie progress bar, **Closed-Loop Sync** strip (Training/Rest Day + Smart Daily Insight), `next/dynamic` 7-day trend chart, and dynamic meal history filters.
 - [x] `#7` (`feat/issue-7-calorie-logger-ui`): Build `/log` Dual-Mode Calorie Logger (photo WebP + natural-language note), **Human-in-the-Loop Portion Slider (`0.25x`–`2.5x`)**, item editor, Graceful Demo Fallback (`> 3s`), and nutrition disclaimer.
 - [x] `#8` (`feat/issue-8-workouts-profile-ui`): Build `/workouts` (adaptive split view, weekly completion toggle, and dynamic Exercise Library filters) and `/profile` (body metrics, daily weight logger, TDEE recalculation).
+- [x] `#36` (`feat/issue-36-ui-liquid-glass-motion`): Refine Liquid Glass surface system, purposeful CSS motion (`prefers-reduced-motion`), Landing telemetry pill & workflow switcher, live Sidebar target sync, and non-blocking filter transitions.
 
 ---
 

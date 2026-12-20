@@ -8,17 +8,17 @@
 
 | Layer | Technology / Library | Role & Scope |
 | :--- | :--- | :--- |
-| **Backend Core** | **Go `1.26+`** + **Gin** (`github.com/gin-gonic/gin`) | Clean Architecture (`Handler -> Service -> Repository -> Domain`), REST API |
+| **Backend Core** | **Go `1.27.5`** + **Gin `v1.12`** (`github.com/gin-gonic/gin`) | Clean Architecture (`Handler -> Service -> Repository -> Domain`), REST API |
 | **Database, Migrations & Seeder** | **PostgreSQL 16** + **GORM** (`gorm.io/gorm`) + **`golang-migrate`** + **Seeder (`cmd/seed`)** | 3NF schema, FK constraints, filter/join indexes, ACID `db.Transaction`, one-command seeder |
 | **Validation & Security** | `go-playground/validator/v10` + string/HTML sanitization + **CSRF Protection** | Server-side validation, XSS/SQLi/CSRF defenses |
 | **Auth & Token Scopes** | **JWT** (`golang-jwt/jwt/v5`, Access + Refresh Token with **`scopes`** claim) + `bcrypt` + **RBAC** | Stateless AuthN/AuthZ shared across Web and future Mobile |
-| **API Docs & Contract** | `swaggo/swag` + **Scalar** (`/docs`) + `backend/docs/openapi.json` + `API_DOCS.md` | Auto-generated OpenAPI spec for Web & Repo 2 client codegen |
+| **API Docs & Contract** | Embedded OpenAPI `3.0.3` (`backend/docs/openapi.json`) + **Scalar** (`/docs`) + `API_DOCS.md` | Versioned OpenAPI spec for Web & Repo 2 client codegen |
 | **External AI API** | **`google.golang.org/genai`** (`gemini-2.5-flash`) | Multimodal Vision + Text Structured JSON Output, `context.WithTimeout`, Demo Fallback |
 | **Observability & Alerts** | `log/slog`, **Error Reporting Webhook**, **GORM Slow Query Alert Hook (`> 200ms`)**, `pprof`, **Prometheus + Grafana** | Structured JSON logs, critical alerts, slow-query tracking, CPU/RAM/Disk/Network monitoring |
 | **Scalability & Caching** | **Goroutines Worker Pool**, **Redis 7** (`go-redis/v9`), **HTTP Cache Headers (`Cache-Control`, `ETag`)** + **Cache Invalidation** | Async image upload, cached workouts/dashboard, write-through invalidation, zero N+1 queries |
 | **Object Storage** | **S3-Compatible** (**Cloudflare R2** prod / **MinIO** dev, local disk fallback) | Private meal photo storage (WebP `< 500KB`) with signed URL access |
 | **Web (`web/`)** | **Next.js `16.5.x`** (App Router, SSR/Prefetching, React 19, TS strict) + **Tailwind CSS `4.3.x`** (`pnpm`) | Thin Client UI, mobile-first responsive, WebP `< 500KB` compression, `next/dynamic` |
-| **Testing** | Go `testing` + `testify` + `httptest` (`-race -coverprofile`) | Unit, Integration & API tests exceeding **70% code coverage** |
+| **Testing** | Go `testing` + `httptest` + SQLite in-memory GORM integration tests (`-race -coverpkg=./...`) + Web Vitest `5.1` | Unit, Integration & API tests exceeding **70% code coverage** (`71.4%` verified) |
 | **Deploy & CI/CD** | `docker-compose.yml` (`backend`, `web`, `db`, `redis`, `minio`, `prometheus`, `grafana`), Multi-stage `Dockerfile`, GitHub Actions CI | `/health` probe, Vercel (`web/`) + Render/Railway/Fly.io (`backend/`) |
 
 ---
@@ -37,10 +37,10 @@
 4. **Atomic Transactions**: Wrap all multi-table mutations (`meal_logs + meal_items`, `weight_logs + profiles`) inside `db.WithContext(ctx).Transaction(...)`.
 5. **Schema Management**: Use `golang-migrate` SQL files for 3NF tables, FKs, and indexes instead of GORM `AutoMigrate` in production.
 
-### 2.3. `google.golang.org/genai` & `swaggo/swag`
+### 2.3. `google.golang.org/genai` & OpenAPI Contract
 1. **Use Unified SDK Only**: Import `google.golang.org/genai`; never use deprecated `github.com/google/generative-ai-go/genai`.
 2. **Timeout & Graceful Fallback**: Wrap Gemini calls with `context.WithTimeout(ctx, 3500*time.Millisecond)`, perform at most 1 transient retry, and return a **Graceful Demo Fallback** payload from `food_references` (`is_fallback: true`) if upstream fails or exceeds timeout.
-3. **Swaggo Conventions**: Keep the blank import `_ "<module>/docs"`, declare named top-level request/response structs (no anonymous inline structs), and run `swag init` after every DTO/handler update.
+3. **OpenAPI Sync Convention**: Keep `backend/docs/openapi.json` (embedded via `backend/docs/embed.go`) and `API_DOCS.md` synchronized with every route, scope, and DTO update in `internal/handler/router.go`.
 
 ### 2.4. Next.js 16 + Tailwind CSS v4 (`web/`)
 1. **No `tailwind.config.js` / `.ts`**: Configure `@import "tailwindcss";`, `@theme`, and `@layer base` inside `web/src/app/globals.css`.
@@ -68,7 +68,7 @@ Repository 1 (`KcalLift`: `backend/` + `web/`) is strictly isolated from Reposit
 3. **Strict Versioning & JSON Envelope (`/api/v1/...`)**:
    - Success: `{ "data": <payload>, "meta": { "request_id": "...", "pagination": {...}, "cache": "HIT|MISS" }, "error": null }`
    - Error (`4xx`/`5xx`): `{ "data": null, "meta": { "request_id": "..." }, "error": { "code": "ERROR_CODE", "message": "Human-readable message", "fields": {...} } }`
-4. **Auto-Generated `openapi.json`**: `swaggo/swag` emits `backend/docs/openapi.json` on every handler/DTO change so both `web/` and Repo 2 (`KcalLift-mobile`) generate synchronized TypeScript types & clients via `openapi-typescript` / `orval`.
+4. **Embedded `openapi.json`**: `backend/docs/openapi.json` (OpenAPI `3.0.3`, served at `/docs/openapi.json` and rendered via Scalar UI at `/docs`) defines the contract shared by `web/src/services/openapi/client.ts` and future Repo 2 (`KcalLift-mobile`).
 5. **Mobile-Friendly Upload**: `POST /api/v1/ai/analyze-meal` accepts `multipart/form-data` (with optional Presigned URL support), enforced size limits, and server-side magic-byte MIME validation (`http.DetectContentType`).
 
 ---
@@ -81,8 +81,9 @@ KcalLift/
 ├── AGENTS.md
 ├── API_DOCS.md
 ├── docs/
+│   ├── screenshots/                # Live UI captures (compact PNG)
 │   ├── specs/                      # PRD.md, ARCHITECTURE.md, DESIGN.md, PLAN.md
-│   └── wireframes/                 # Lightweight wireframe previews
+│   └── wireframes/                 # Lightweight Figma wireframe PNG sheets
 ├── docker-compose.yml              # backend, web, postgres, redis, minio, prometheus, grafana
 ├── .env.example
 ├── .github/
@@ -100,7 +101,7 @@ KcalLift/
 │   ├── cmd/
 │   │   ├── api/main.go             # Entrypoint & DI wiring
 │   │   └── seed/main.go            # One-command database seeder
-│   ├── docs/                       # Generated swagger.json / openapi.json
+│   ├── docs/                       # Embedded OpenAPI 3.0.3 (embed.go + openapi.json)
 │   ├── migrations/                 # golang-migrate 3NF SQL files
 │   └── internal/
 │       ├── config/
@@ -165,9 +166,9 @@ KcalLift/
 - **Structured Logging (`log/slog`)**: JSON logs for every request (`request_id`, `user_id`, `method`, `path`, `status`, `latency_ms`); never log passwords, JWTs, or `GEMINI_API_KEY`.
 - **Error Reporting Webhook**: Panic recovery and 5xx middleware dispatch alerts to Sentry or Discord/Telegram webhook (`ALERT_WEBHOOK_URL`).
 - **GORM Slow Query Alert Hook**: Custom GORM logger measures every SQL query; queries exceeding `200ms` (`SLOW_QUERY_THRESHOLD_MS=200`) emit a `WARN slow_query` log, increment Prometheus `db_slow_queries_total`, and trigger an alert.
-- **Prometheus + Grafana**: `docker-compose.yml` provisions Prometheus and Grafana scraping `/metrics` plus container CPU/RAM/Disk/Network (`cadvisor`/`node-exporter`) with alert rules for CPU > 85%, RAM > 85%, 5xx rate > 5%, and slow query spikes.
+- **Prometheus + Grafana**: `docker-compose.yml` (`--profile monitoring`) provisions Prometheus scraping `/metrics` (`http_requests_total`, `http_request_errors_5xx_total`, `http_request_duration_ms_sum`, `db_slow_queries_total`) and Grafana, with alert rules in `monitoring/alert_rules.yml` for 5xx rate > 5%, slow query spikes, and host CPU/RAM > 85% (ready for `node-exporter`/`cadvisor` in cloud deployments).
 
 ### 6.3. Caching Strategy & Cache Invalidation
-- **Redis Keys**: `workout:exercises:{hash}`, `workout:rec:{userID}:{filterHash}`, `dashboard:{userID}:{date}`.
-- **HTTP Headers**: Return `Cache-Control` and `ETag` (handling `If-None-Match` → `304 Not Modified`) on cacheable GET routes.
-- **Invalidation**: Every mutating service (`POST/PUT/DELETE` on meals, weights, profile, `workout_completions`, or workout programs) immediately invalidates affected Redis keys after the database transaction commits.
+- **Redis Keys**: Prefix-invalidated keys (`dashboard:{userID}:*`, `workout:*`) plus fixed-window rate-limit keys (`rl:auth:*` at `30 req/min`, `rl:ai:*` at `10 req/min`, emitting `X-RateLimit-Limit` and `X-RateLimit-Remaining`).
+- **HTTP Headers**: Return SHA-256 `ETag` (handling `If-None-Match` → `304 Not Modified`) on `200 GET` JSON endpoints alongside route-specific `Cache-Control` headers.
+- **Invalidation**: Every mutating handler (`POST/PUT/DELETE` on meals, weights, profile, `workout_completions`, or workout programs) immediately invalidates affected Redis keys after the database transaction commits.
