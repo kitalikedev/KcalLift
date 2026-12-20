@@ -65,10 +65,20 @@ func main() {
 	healthService := service.NewHealthService(serviceName, cfg.AppVersion, cfg.HealthCheckTimeout, healthRepo)
 	healthHandler := handler.NewHealthHandler(healthService)
 
+	tokenManager := service.NewTokenManager(cfg.JWTSecret, cfg.JWTAccessTTL, cfg.JWTRefreshTTL)
+	var authHandler *handler.AuthHandler
+	if db != nil {
+		authRepo := repository.NewAuthRepository(db)
+		authService := service.NewAuthService(authRepo, tokenManager)
+		authHandler = handler.NewAuthHandler(authService, cfg.AppEnv == "production")
+	}
+
 	router := handler.NewRouter(handler.RouterDeps{
 		Logger:         logger,
 		AllowedOrigins: cfg.CORSAllowedOrigins,
 		HealthHandler:  healthHandler,
+		AuthHandler:    authHandler,
+		TokenManager:   tokenManager,
 	})
 
 	server := &http.Server{

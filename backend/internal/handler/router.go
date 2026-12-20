@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
 	"github.com/kitalikedev/kcallift/backend/internal/middleware"
+	"github.com/kitalikedev/kcallift/backend/internal/service"
 )
 
 // RouterDeps holds all injected dependencies required by HTTP route registration.
@@ -14,6 +15,8 @@ type RouterDeps struct {
 	Logger         *slog.Logger
 	AllowedOrigins []string
 	HealthHandler  *HealthHandler
+	AuthHandler    *AuthHandler
+	TokenManager   *service.TokenManager
 }
 
 // NewRouter builds a Gin engine wired with observability, security, and API routes.
@@ -38,8 +41,19 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 
 	router.GET("/health", deps.HealthHandler.Check)
 
-	// Reserved API v1 group for Sprint 3-4 routes (#11-#16).
-	_ = router.Group("/api/v1")
+	api := router.Group("/api/v1")
+	api.Use(middleware.CSRFDoubleSubmit())
+
+	if deps.AuthHandler != nil {
+		auth := api.Group("/auth")
+		auth.GET("/csrf", deps.AuthHandler.CSRFToken)
+		auth.POST("/register", deps.AuthHandler.Register)
+		auth.POST("/login", deps.AuthHandler.Login)
+		auth.POST("/refresh", deps.AuthHandler.Refresh)
+		if deps.TokenManager != nil {
+			auth.POST("/logout", middleware.RequireAuth(deps.TokenManager), deps.AuthHandler.Logout)
+		}
+	}
 
 	return router
 }

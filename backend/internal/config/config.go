@@ -23,6 +23,10 @@ type Config struct {
 	RedisPassword        string
 	RedisDB              int           `validate:"min=0,max=15"`
 	S3Endpoint           string        `validate:"required,url"`
+	JWTSecret            string        `validate:"required,min=16"`
+	JWTAccessTTL         time.Duration `validate:"required"`
+	JWTRefreshTTL        time.Duration `validate:"required"`
+	CSRFSecret           string        `validate:"required,min=16"`
 	SlowQueryThreshold   time.Duration `validate:"required"`
 	HealthCheckTimeout   time.Duration `validate:"required"`
 	ReadHeaderTimeout    time.Duration `validate:"required"`
@@ -46,9 +50,29 @@ func Load() (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	jwtAccessMin, err := envInt("JWT_ACCESS_TTL_MINUTES", 15)
+	if err != nil {
+		return nil, err
+	}
+	jwtRefreshHrs, err := envInt("JWT_REFRESH_TTL_HOURS", 168)
+	if err != nil {
+		return nil, err
+	}
+
+	appEnv := envString("APP_ENV", "development")
+	jwtSecret := envString("JWT_SECRET", "")
+	csrfSecret := envString("CSRF_SECRET", "")
+	if appEnv != "production" {
+		if jwtSecret == "" {
+			jwtSecret = "dev-only-jwt-secret-change-me-32ch"
+		}
+		if csrfSecret == "" {
+			csrfSecret = "dev-only-csrf-secret-change-me-32c"
+		}
+	}
 
 	cfg := &Config{
-		AppEnv:             envString("APP_ENV", "development"),
+		AppEnv:             appEnv,
 		AppVersion:         envString("APP_VERSION", "0.1.0"),
 		Port:               port,
 		LogLevel:           strings.ToLower(envString("LOG_LEVEL", "info")),
@@ -61,6 +85,10 @@ func Load() (*Config, error) {
 		RedisPassword:      os.Getenv("REDIS_PASSWORD"),
 		RedisDB:            redisDB,
 		S3Endpoint:         envString("S3_ENDPOINT", "http://localhost:9000"),
+		JWTSecret:          jwtSecret,
+		JWTAccessTTL:       time.Duration(jwtAccessMin) * time.Minute,
+		JWTRefreshTTL:      time.Duration(jwtRefreshHrs) * time.Hour,
+		CSRFSecret:         csrfSecret,
 		SlowQueryThreshold: time.Duration(slowQueryMs) * time.Millisecond,
 		HealthCheckTimeout: 2 * time.Second,
 		ReadHeaderTimeout:  5 * time.Second,
