@@ -23,6 +23,9 @@ type Config struct {
 	RedisPassword        string
 	RedisDB              int           `validate:"min=0,max=15"`
 	S3Endpoint           string        `validate:"required,url"`
+	UploadDir            string        `validate:"required"`
+	GeminiAPIKey         string
+	GeminiTimeout        time.Duration `validate:"required"`
 	JWTSecret            string        `validate:"required,min=16"`
 	JWTAccessTTL         time.Duration `validate:"required"`
 	JWTRefreshTTL        time.Duration `validate:"required"`
@@ -58,6 +61,10 @@ func Load() (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	geminiTimeoutMs, err := envInt("GEMINI_TIMEOUT_MS", 3500)
+	if err != nil {
+		return nil, err
+	}
 
 	appEnv := envString("APP_ENV", "development")
 	jwtSecret := envString("JWT_SECRET", "")
@@ -85,6 +92,9 @@ func Load() (*Config, error) {
 		RedisPassword:      os.Getenv("REDIS_PASSWORD"),
 		RedisDB:            redisDB,
 		S3Endpoint:         envString("S3_ENDPOINT", "http://localhost:9000"),
+		UploadDir:          envString("UPLOAD_DIR", "./uploads"),
+		GeminiAPIKey:       strings.TrimSpace(os.Getenv("GEMINI_API_KEY")),
+		GeminiTimeout:      time.Duration(geminiTimeoutMs) * time.Millisecond,
 		JWTSecret:          jwtSecret,
 		JWTAccessTTL:       time.Duration(jwtAccessMin) * time.Minute,
 		JWTRefreshTTL:      time.Duration(jwtRefreshHrs) * time.Hour,
