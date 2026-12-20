@@ -214,9 +214,9 @@ type Exercise struct {
 // WorkoutProgramExercise maps to the workout_program_exercises join table.
 type WorkoutProgramExercise struct {
 	ID           uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
-	ProgramID    string    `gorm:"not null" json:"program_id"`
-	ExerciseID   uuid.UUID `gorm:"type:uuid;not null" json:"exercise_id"`
-	DayIndex     int       `gorm:"not null" json:"day_index"`
+	ProgramID    string    `gorm:"not null;uniqueIndex:idx_wpe_unique" json:"program_id"`
+	ExerciseID   uuid.UUID `gorm:"type:uuid;not null;uniqueIndex:idx_wpe_unique" json:"exercise_id"`
+	DayIndex     int       `gorm:"not null;uniqueIndex:idx_wpe_unique" json:"day_index"`
 	SessionTitle string    `gorm:"not null" json:"session_title"`
 	SessionFocus string    `gorm:"not null" json:"session_focus"`
 	Sets         int       `gorm:"not null" json:"sets"`
@@ -229,9 +229,9 @@ type WorkoutProgramExercise struct {
 // WorkoutCompletion maps to the workout_completions table.
 type WorkoutCompletion struct {
 	ID              uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
-	UserID          uuid.UUID `gorm:"type:uuid;not null" json:"user_id"`
-	ProgramID       string    `gorm:"not null" json:"program_id"`
-	SessionDayIndex int       `gorm:"not null" json:"session_day_index"`
-	WeekStartDate   string    `gorm:"type:date;not null" json:"week_start_date"`
+	UserID          uuid.UUID `gorm:"type:uuid;not null;uniqueIndex:idx_wc_unique" json:"user_id"`
+	ProgramID       string    `gorm:"not null;uniqueIndex:idx_wc_unique" json:"program_id"`
+	SessionDayIndex int       `gorm:"not null;uniqueIndex:idx_wc_unique" json:"session_day_index"`
+	WeekStartDate   string    `gorm:"type:date;not null;uniqueIndex:idx_wc_unique" json:"week_start_date"`
 	CompletedAt     time.Time `json:"completed_at"`
 }
