@@ -69,6 +69,7 @@ func main() {
 	var authHandler *handler.AuthHandler
 	var profileHandler *handler.ProfileHandler
 	var mealHandler *handler.MealHandler
+	var workoutHandler *handler.WorkoutHandler
 	if db != nil {
 		authRepo := repository.NewAuthRepository(db)
 		authService := service.NewAuthService(authRepo, tokenManager)
@@ -82,6 +83,13 @@ func main() {
 		mealService := service.NewMealService(mealRepo)
 		exerciseRepo := repository.NewExerciseRepository(db)
 		mealHandler = handler.NewMealHandler(mealService, exerciseRepo, nil)
+
+		workoutRepo := repository.NewWorkoutRepository(db)
+		scorer := domain.NewRuleBasedWorkoutScorer()
+		insightEngine := domain.NewClosedLoopInsightEngine()
+		workoutService := service.NewWorkoutService(workoutRepo, profileRepo, scorer)
+		dashboardService := service.NewDashboardService(profileRepo, mealRepo, workoutRepo, scorer, insightEngine)
+		workoutHandler = handler.NewWorkoutHandler(workoutService, dashboardService, nil)
 	}
 
 	router := handler.NewRouter(handler.RouterDeps{
@@ -91,6 +99,7 @@ func main() {
 		AuthHandler:    authHandler,
 		ProfileHandler: profileHandler,
 		MealHandler:    mealHandler,
+		WorkoutHandler: workoutHandler,
 		TokenManager:   tokenManager,
 	})
 
