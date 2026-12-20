@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { Badge, Button, Card, Input, ProgressBar } from "@/components/ui";
 import { useOnboarding } from "@/hooks/useOnboarding";
 import { cn } from "@/lib/cn";
+import { formatNumber } from "@/lib/format";
 import type {
   ActivityLevel,
   Equipment,
@@ -363,19 +364,19 @@ export default function OnboardingPage() {
               <div>
                 <p className="text-xs text-text-muted">BMR</p>
                 <p className="mt-1 font-mono text-lg font-bold text-text-secondary tabular-nums">
-                  {form.bmr.toLocaleString()}
+                  {formatNumber(form.bmr)}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-text-muted">TDEE</p>
                 <p className="mt-1 font-mono text-lg font-bold text-text-primary tabular-nums">
-                  {form.tdee.toLocaleString()}
+                  {formatNumber(form.tdee)}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-text-muted">Daily Goal</p>
                 <p className="mt-1 font-mono text-lg font-bold text-accent tabular-nums">
-                  {form.target_calories.toLocaleString()}
+                  {formatNumber(form.target_calories)}
                 </p>
               </div>
             </div>

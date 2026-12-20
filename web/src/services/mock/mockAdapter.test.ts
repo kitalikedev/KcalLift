@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockAdapter, resetMockStore } from "./mockAdapter";
 import { formatIsoDate } from "./seed";
+import { formatNumber } from "@/lib/format";
 
 describe("mockAdapter API contract", () => {
   beforeEach(() => {
@@ -87,6 +88,24 @@ describe("mockAdapter API contract", () => {
     expect(res.data?.is_fallback).toBe(true);
     expect(res.data?.confidence).toBe("low");
     expect(res.data?.items.length).toBeGreaterThan(0);
+  });
+
+  it("matches note keywords even in Demo Fallback and uses nutrition thumbnail", async () => {
+    const pho = await mockAdapter.meals.analyzeMeal({
+      note: "1 bowl beef pho",
+      hasImage: false,
+      forceDemoFallback: true,
+    });
+    expect(pho.error).toBeNull();
+    expect(pho.data?.is_fallback).toBe(true);
+    expect(pho.data?.suggested_title).toContain("Beef Pho");
+    expect(pho.data?.items[0]?.name).toContain("Beef Pho");
+
+    const meals = await mockAdapter.meals.list({});
+    const chickenBowl = meals.data?.find((m) => m.id === "meal-seed-2");
+    expect(chickenBowl?.image_url).toBe("/images/habit-nutrition.webp");
+
+    expect(formatNumber(2647)).toBe("2,647");
   });
 
   it("filters exercises dynamically and syncs workout completions to dashboard", async () => {

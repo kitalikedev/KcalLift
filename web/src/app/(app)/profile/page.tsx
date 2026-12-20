@@ -14,6 +14,7 @@ import {
 } from "@/components/ui";
 import { useProfile } from "@/hooks/useProfile";
 import { cn } from "@/lib/cn";
+import { formatNumber } from "@/lib/format";
 import type {
   ActivityLevel,
   Equipment,
@@ -332,19 +333,19 @@ export default function ProfilePage() {
               <div>
                 <p className="text-text-muted">BMR</p>
                 <p className="mt-1 text-sm font-bold text-text-secondary">
-                  {profile.bmr} kcal
+                  {formatNumber(profile.bmr)} kcal
                 </p>
               </div>
               <div>
                 <p className="text-text-muted">TDEE</p>
                 <p className="mt-1 text-sm font-bold text-text-primary">
-                  {profile.tdee} kcal
+                  {formatNumber(profile.tdee)} kcal
                 </p>
               </div>
               <div>
                 <p className="text-text-muted">Daily Target</p>
                 <p className="mt-1 text-sm font-bold text-accent">
-                  {profile.target_calories} kcal
+                  {formatNumber(profile.target_calories)} kcal
                 </p>
               </div>
               <div>

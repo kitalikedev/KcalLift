@@ -39,7 +39,7 @@ import {
   getWeekStartIso,
 } from "./seed";
 
-const STORE_KEY = "kcallift_mock_store_v1";
+const STORE_KEY = "kcallift_mock_store_v2";
 
 type MockUserRecord = {
   id: string;
@@ -151,7 +151,26 @@ function readStore(): MockStoreState {
       window.localStorage.setItem(STORE_KEY, JSON.stringify(initial));
       return initial;
     }
-    return JSON.parse(raw) as MockStoreState;
+    const parsed = JSON.parse(raw) as MockStoreState;
+    const today = formatIsoDate();
+    const onlySeedMeals =
+      parsed.meals.length > 0 &&
+      parsed.meals.every((m) => m.id.startsWith("meal-seed-"));
+    if (onlySeedMeals && parsed.meals[0]?.logged_date !== today) {
+      const refreshed: MockStoreState = {
+        ...parsed,
+        meals: buildSeedMeals(today),
+        weights: parsed.weights.every((w) => w.id.startsWith("wl-"))
+          ? buildSeedWeightLogs()
+          : parsed.weights,
+        completions: parsed.completions.every((c) => c.id.startsWith("wc-"))
+          ? buildSeedCompletions()
+          : parsed.completions,
+      };
+      window.localStorage.setItem(STORE_KEY, JSON.stringify(refreshed));
+      return refreshed;
+    }
+    return parsed;
   } catch {
     if (!memoryStore) {
       memoryStore = createInitialStore();
@@ -754,105 +773,108 @@ export const mockAdapter = {
       }
 
       const lower = input.note.toLowerCase();
-      if (input.forceDemoFallback || lower.includes("timeout")) {
-        return ok({
-          suggested_title: "Reference Meal Estimate (Demo Fallback)",
-          confidence: "low",
-          is_fallback: true,
-          fallback_reason: "Demo Fallback active — scrub the portion slider to verify your macros.",
-          items: [
-            {
-              food_ref_id: "food-chicken-150",
-              name: "Grilled Chicken Breast",
-              portion_text: "150g",
-              calories: 248,
-              protein_g: 46,
-              carbs_g: 0,
-              fat_g: 5,
-              sort_order: 0,
-            },
-            {
-              food_ref_id: "food-rice-150",
-              name: "Steamed Jasmine Rice",
-              portion_text: "1 cup (150g)",
-              calories: 195,
-              protein_g: 4,
-              carbs_g: 43,
-              fat_g: 1,
-              sort_order: 1,
-            },
-          ],
-        });
-      }
+      const isFallback = Boolean(input.forceDemoFallback || lower.includes("timeout"));
+
+      let baseTitle = input.hasImage
+        ? "Photo-Analyzed Chicken & Rice Plate"
+        : "Chicken Rice Plate";
+      let baseConfidence: AnalyzeMealResult["confidence"] = input.hasImage
+        ? "high"
+        : "medium";
+      let items: AnalyzeMealResult["items"] = [
+        {
+          food_ref_id: "food-chicken-150",
+          name: "Grilled Chicken Breast",
+          portion_text: "180g",
+          calories: 295,
+          protein_g: 51,
+          carbs_g: 0,
+          fat_g: 6,
+          sort_order: 0,
+        },
+        {
+          food_ref_id: "food-rice-150",
+          name: "Steamed Jasmine Rice",
+          portion_text: "1 cup (150g)",
+          calories: 195,
+          protein_g: 4,
+          carbs_g: 43,
+          fat_g: 1,
+          sort_order: 1,
+        },
+      ];
 
       if (lower.includes("pho")) {
-        return ok({
-          suggested_title: "Beef Pho Bowl",
-          confidence: "high",
-          is_fallback: false,
-          fallback_reason: null,
-          items: [
-            {
-              food_ref_id: "food-beef-pho",
-              name: "Beef Pho (Pho Bo)",
-              portion_text: "1 medium bowl",
-              calories: 460,
-              protein_g: 34,
-              carbs_g: 56,
-              fat_g: 11,
-              sort_order: 0,
-            },
-          ],
-        });
-      }
-
-      if (lower.includes("yogurt") || lower.includes("oat") || lower.includes("shake")) {
-        return ok({
-          suggested_title: "High-Protein Yogurt & Shake",
-          confidence: "high",
-          is_fallback: false,
-          fallback_reason: null,
-          items: [
-            {
-              food_ref_id: "food-yogurt-banana",
-              name: "Greek Yogurt + Banana",
-              portion_text: "1 bowl",
-              calories: 215,
-              protein_g: 22,
-              carbs_g: 28,
-              fat_g: 2,
-              sort_order: 0,
-            },
-            {
-              food_ref_id: "food-whey-shake",
-              name: "Whey Isolate Shake",
-              portion_text: "1 scoop",
-              calories: 120,
-              protein_g: 26,
-              carbs_g: 2,
-              fat_g: 1,
-              sort_order: 1,
-            },
-          ],
-        });
-      }
-
-      return ok({
-        suggested_title: input.hasImage
-          ? "Photo-Analyzed Chicken & Rice Plate"
-          : "Chicken Rice Plate",
-        confidence: input.hasImage ? "high" : "medium",
-        is_fallback: false,
-        fallback_reason: null,
-        items: [
+        baseTitle = "Beef Pho Bowl";
+        baseConfidence = "high";
+        items = [
           {
-            food_ref_id: "food-chicken-150",
-            name: "Grilled Chicken Breast",
-            portion_text: "180g",
-            calories: 295,
-            protein_g: 51,
-            carbs_g: 0,
-            fat_g: 6,
+            food_ref_id: "food-beef-pho",
+            name: "Beef Pho (Pho Bo)",
+            portion_text: "1 medium bowl",
+            calories: 460,
+            protein_g: 34,
+            carbs_g: 56,
+            fat_g: 11,
+            sort_order: 0,
+          },
+        ];
+      } else if (lower.includes("banh mi")) {
+        baseTitle = "Grilled Chicken Banh Mi";
+        baseConfidence = "medium";
+        items = [
+          {
+            food_ref_id: null,
+            name: "Grilled Chicken Banh Mi",
+            portion_text: "1 sandwich",
+            calories: 430,
+            protein_g: 28,
+            carbs_g: 52,
+            fat_g: 12,
+            sort_order: 0,
+          },
+        ];
+      } else if (
+        lower.includes("yogurt") ||
+        lower.includes("oat") ||
+        lower.includes("shake")
+      ) {
+        baseTitle = "High-Protein Yogurt & Shake";
+        baseConfidence = "high";
+        items = [
+          {
+            food_ref_id: "food-yogurt-banana",
+            name: "Greek Yogurt + Banana",
+            portion_text: "1 bowl",
+            calories: 215,
+            protein_g: 22,
+            carbs_g: 28,
+            fat_g: 2,
+            sort_order: 0,
+          },
+          {
+            food_ref_id: "food-whey-shake",
+            name: "Whey Isolate Shake",
+            portion_text: "1 scoop",
+            calories: 120,
+            protein_g: 26,
+            carbs_g: 2,
+            fat_g: 1,
+            sort_order: 1,
+          },
+        ];
+      } else if (lower.includes("egg")) {
+        baseTitle = "Boiled Eggs & Rice Bowl";
+        baseConfidence = "high";
+        items = [
+          {
+            food_ref_id: "food-eggs-2",
+            name: "Boiled Eggs",
+            portion_text: "2 large",
+            calories: 155,
+            protein_g: 13,
+            carbs_g: 1,
+            fat_g: 11,
             sort_order: 0,
           },
           {
@@ -865,7 +887,26 @@ export const mockAdapter = {
             fat_g: 1,
             sort_order: 1,
           },
-        ],
+        ];
+      }
+
+      if (isFallback) {
+        return ok({
+          suggested_title: `${baseTitle} (Demo Fallback)`,
+          confidence: "low",
+          is_fallback: true,
+          fallback_reason:
+            "Demo Fallback active — scrub the portion slider to verify your macros.",
+          items,
+        });
+      }
+
+      return ok({
+        suggested_title: baseTitle,
+        confidence: baseConfidence,
+        is_fallback: false,
+        fallback_reason: null,
+        items,
       });
     },
   },

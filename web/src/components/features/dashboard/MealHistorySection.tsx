@@ -18,6 +18,7 @@ import type {
   DateScopeFilter,
 } from "@/hooks/useDashboard";
 import type { MealLog, MealType } from "@/types/api";
+import { formatNumber } from "@/lib/format";
 
 type MealHistorySectionProps = {
   meals: MealLog[];
@@ -299,7 +300,7 @@ export function MealHistorySection({
 
                 <div className="flex items-center justify-between gap-2 sm:justify-end">
                   <span className="font-mono text-base font-bold text-accent tabular-nums">
-                    {meal.total_calories.toLocaleString()} kcal
+                    {formatNumber(meal.total_calories)} kcal
                   </span>
                   <div className="flex items-center gap-1">
                     <button

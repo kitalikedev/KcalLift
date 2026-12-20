@@ -10,6 +10,7 @@ import { ToastViewport } from "@/components/ui";
 import { useDemoMode } from "@/hooks/useDemoMode";
 import { useProfileTargets } from "@/hooks/useProfileTargets";
 import { cn } from "@/lib/cn";
+import { formatNumber } from "@/lib/format";
 
 type AppShellProps = {
   children: ReactNode;
@@ -78,7 +79,7 @@ export function AppShell({ children }: AppShellProps) {
               ) : null}
             </div>
             <p className="mt-1 font-mono text-base font-bold text-text-primary tabular-nums">
-              {profile ? profile.target_calories.toLocaleString() : "—"}{" "}
+              {profile ? formatNumber(profile.target_calories) : "—"}{" "}
               <span className="text-xs font-normal text-text-muted">kcal</span>
             </p>
             <p className="mt-1 font-mono text-[11px] text-text-secondary tabular-nums">
