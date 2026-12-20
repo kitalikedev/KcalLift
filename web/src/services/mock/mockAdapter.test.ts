@@ -103,7 +103,7 @@ describe("mockAdapter API contract", () => {
 
     const meals = await mockAdapter.meals.list({});
     const chickenBowl = meals.data?.find((m) => m.id === "meal-seed-2");
-    expect(chickenBowl?.image_url).toBe("/images/habit-nutrition.webp");
+    expect(chickenBowl?.image_url).toBeNull();
 
     expect(formatNumber(2647)).toBe("2,647");
   });

@@ -575,7 +575,7 @@ export function buildSeedMeals(today: string = formatIsoDate()): MealLog[] {
       title: "Grilled Chicken & Jasmine Rice Bowl",
       source: "hybrid",
       raw_note: "Grilled chicken breast 180g, 1 cup steamed jasmine rice, broccoli",
-      image_url: "/images/habit-nutrition.webp",
+      image_url: null,
       ai_confidence: "high",
       portion_multiplier: 1,
       total_calories: 515,

@@ -39,7 +39,7 @@ import {
   getWeekStartIso,
 } from "./seed";
 
-const STORE_KEY = "kcallift_mock_store_v2";
+const STORE_KEY = "kcallift_mock_store_v3";
 
 type MockUserRecord = {
   id: string;
