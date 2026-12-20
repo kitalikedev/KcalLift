@@ -1,0 +1,22 @@
+[
+  {
+    "name": "male moderate cut",
+    "input": { "sex": "male", "age": 26, "height_cm": 174, "weight_kg": 74.5, "activity_level": "moderate", "goal": "cut" },
+    "expected": { "bmr": 1708, "tdee": 2647, "target_calories": 2247, "target_protein_g": 164, "target_carbs_g": 247, "target_fat_g": 67 }
+  },
+  {
+    "name": "female light maintain",
+    "input": { "sex": "female", "age": 28, "height_cm": 162, "weight_kg": 56, "activity_level": "light", "goal": "maintain" },
+    "expected": { "bmr": 1272, "tdee": 1748, "target_calories": 1748, "target_protein_g": 112, "target_carbs_g": 208, "target_fat_g": 52 }
+  },
+  {
+    "name": "male active bulk",
+    "input": { "sex": "male", "age": 24, "height_cm": 180, "weight_kg": 78, "activity_level": "active", "goal": "bulk" },
+    "expected": { "bmr": 1790, "tdee": 3088, "target_calories": 3338, "target_protein_g": 156, "target_carbs_g": 454, "target_fat_g": 100 }
+  },
+  {
+    "name": "female sedentary cut floor",
+    "input": { "sex": "female", "age": 45, "height_cm": 152, "weight_kg": 46, "activity_level": "sedentary", "goal": "cut" },
+    "expected": { "bmr": 1024, "tdee": 1229, "target_calories": 1200, "target_protein_g": 101, "target_carbs_g": 109, "target_fat_g": 40 }
+  }
+]
