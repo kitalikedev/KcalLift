@@ -86,7 +86,9 @@ docker compose exec backend kcallift-seed
 | :---: | :---: |
 | ![Dynamic Exercise Library](docs/screenshots/exercise-library.png) | ![Profile and TDEE Breakdown](docs/screenshots/profile.png) |
 
-> **Backend Endpoints (Live Local Stack)**: Scalar OpenAPI Reference is served at `http://localhost:8080/docs` (`GET /docs/openapi.json`), Prometheus metrics at `http://localhost:8080/metrics`, and Grafana dashboards at `http://localhost:3001` when started with `--profile monitoring`.
+| Scalar OpenAPI 3.0.3 Reference (`/docs`) | Grafana + Prometheus Metrics (`:3001`) |
+| :---: | :---: |
+| ![Scalar OpenAPI Docs](docs/screenshots/api-docs.png) | ![Grafana Prometheus Monitoring](docs/screenshots/grafana.png) |
 
 <details>
 <summary><strong>Initial Figma Wireframe Sheets (Design Archive)</strong></summary>
