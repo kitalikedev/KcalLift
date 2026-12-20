@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
 	"github.com/kitalikedev/kcallift/backend/internal/middleware"
 	"github.com/kitalikedev/kcallift/backend/internal/service"
@@ -16,6 +17,7 @@ type RouterDeps struct {
 	AllowedOrigins []string
 	HealthHandler  *HealthHandler
 	AuthHandler    *AuthHandler
+	ProfileHandler *ProfileHandler
 	TokenManager   *service.TokenManager
 }
 
@@ -53,6 +55,15 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 		if deps.TokenManager != nil {
 			auth.POST("/logout", middleware.RequireAuth(deps.TokenManager), deps.AuthHandler.Logout)
 		}
+	}
+
+	if deps.ProfileHandler != nil && deps.TokenManager != nil {
+		authed := api.Group("")
+		authed.Use(middleware.RequireAuth(deps.TokenManager))
+		authed.GET("/profile", middleware.RequireScopes(domain.ScopeReadProfile), deps.ProfileHandler.Get)
+		authed.PUT("/profile", middleware.RequireScopes(domain.ScopeWriteProfile), deps.ProfileHandler.Update)
+		authed.GET("/weights", middleware.RequireScopes(domain.ScopeReadProfile), deps.ProfileHandler.ListWeights)
+		authed.POST("/weights", middleware.RequireScopes(domain.ScopeWriteProfile), deps.ProfileHandler.LogWeight)
 	}
 
 	return router

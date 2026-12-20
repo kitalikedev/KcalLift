@@ -67,10 +67,15 @@ func main() {
 
 	tokenManager := service.NewTokenManager(cfg.JWTSecret, cfg.JWTAccessTTL, cfg.JWTRefreshTTL)
 	var authHandler *handler.AuthHandler
+	var profileHandler *handler.ProfileHandler
 	if db != nil {
 		authRepo := repository.NewAuthRepository(db)
 		authService := service.NewAuthService(authRepo, tokenManager)
 		authHandler = handler.NewAuthHandler(authService, cfg.AppEnv == "production")
+
+		profileRepo := repository.NewProfileRepository(db)
+		profileService := service.NewProfileService(profileRepo, domain.NewMifflinStJeorCalculator())
+		profileHandler = handler.NewProfileHandler(profileService, nil)
 	}
 
 	router := handler.NewRouter(handler.RouterDeps{
@@ -78,6 +83,7 @@ func main() {
 		AllowedOrigins: cfg.CORSAllowedOrigins,
 		HealthHandler:  healthHandler,
 		AuthHandler:    authHandler,
+		ProfileHandler: profileHandler,
 		TokenManager:   tokenManager,
 	})
 
