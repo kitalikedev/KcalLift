@@ -68,6 +68,7 @@ func main() {
 	tokenManager := service.NewTokenManager(cfg.JWTSecret, cfg.JWTAccessTTL, cfg.JWTRefreshTTL)
 	var authHandler *handler.AuthHandler
 	var profileHandler *handler.ProfileHandler
+	var mealHandler *handler.MealHandler
 	if db != nil {
 		authRepo := repository.NewAuthRepository(db)
 		authService := service.NewAuthService(authRepo, tokenManager)
@@ -76,6 +77,11 @@ func main() {
 		profileRepo := repository.NewProfileRepository(db)
 		profileService := service.NewProfileService(profileRepo, domain.NewMifflinStJeorCalculator())
 		profileHandler = handler.NewProfileHandler(profileService, nil)
+
+		mealRepo := repository.NewMealRepository(db)
+		mealService := service.NewMealService(mealRepo)
+		exerciseRepo := repository.NewExerciseRepository(db)
+		mealHandler = handler.NewMealHandler(mealService, exerciseRepo, nil)
 	}
 
 	router := handler.NewRouter(handler.RouterDeps{
@@ -84,6 +90,7 @@ func main() {
 		HealthHandler:  healthHandler,
 		AuthHandler:    authHandler,
 		ProfileHandler: profileHandler,
+		MealHandler:    mealHandler,
 		TokenManager:   tokenManager,
 	})
 
