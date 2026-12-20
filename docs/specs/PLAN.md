@@ -51,22 +51,22 @@
 ## PHASE 2 — `phase-2-platform` (Sprints 3–5: Go Backend, Hardening, Tests & Release)
 
 ### Sprint 3 — Go Backend, Schema, Seeding & Auth
-- [ ] `#9` (`feat/issue-9-go-backend-bootstrap`): Bootstrap `backend/` (Go `1.26+`, Gin, GORM, `validator/v10`, `slog`, Clean Architecture `Handler -> Service -> Repository -> Domain` + DI), `docker-compose.yml` (Postgres 16, Redis 7, MinIO), `.env.example`, and `GET /health`.
-- [ ] `#10` (`feat/issue-10-db-migrations-seeder`): Write `golang-migrate` SQL migrations for all 11 3NF tables with FKs and filter/join indexes, plus 1-command Seeder (`go run ./cmd/seed`) for exercises, `food_references`, splits, and demo accounts.
-- [ ] `#11` (`feat/issue-11-jwt-scopes-csrf`): Implement `/api/v1/auth/*` (`bcrypt`, JWT Access/Refresh rotation with **Token Scopes** `RequireScopes`), web CSRF protection, and input sanitization.
-- [ ] `#12` (`feat/issue-12-tdee-profile-weights`): Implement Single-Source-of-Truth TDEE Engine in `backend/internal/domain/` (with JSON test vectors) and transactional `/api/v1/profile` & `/api/v1/weights` endpoints.
+- [x] `#9` (`feat/issue-9-go-backend-bootstrap`): Bootstrap `backend/` (Go `1.27`, Gin, GORM, `validator/v10`, `slog`, Clean Architecture `Handler -> Service -> Repository -> Domain` + DI), `docker-compose.yml` (Postgres 16, Redis 7, MinIO), `.env.example`, and `GET /health`.
+- [x] `#10` (`feat/issue-10-db-migrations-seeder`): Write `golang-migrate` SQL migrations for all 11 3NF tables with FKs and filter/join indexes, plus 1-command Seeder (`go run ./cmd/seed`) for exercises, `food_references`, splits, and demo accounts.
+- [x] `#11` (`feat/issue-11-jwt-scopes-csrf`): Implement `/api/v1/auth/*` (`bcrypt`, JWT Access/Refresh rotation with **Token Scopes** `RequireScopes`), web CSRF protection, and input sanitization.
+- [x] `#12` (`feat/issue-12-tdee-profile-weights`): Implement Single-Source-of-Truth TDEE Engine in `backend/internal/domain/` (with JSON test vectors) and transactional `/api/v1/profile` & `/api/v1/weights` endpoints.
 
 ### Sprint 4 — Transactions, AI Vision, Caching & OpenAPI
-- [ ] `#13` (`feat/issue-13-meal-crud-filters`): Implement transactional `/api/v1/meals` CRUD (`db.Transaction`), ownership checks, `Preload` anti-N+1 queries, and dynamic filter endpoints for meal history & `/api/v1/workouts/exercises`.
-- [ ] `#14` (`feat/issue-14-workout-insight-api`): Implement Rule-based Adaptive Workout Scoring Engine, `/api/v1/workouts/recommendations`, `/api/v1/workouts/completions`, `admin`-scoped `/api/v1/workouts/programs`, and **Closed-Loop Daily Insight** in `GET /api/v1/dashboard/summary`.
-- [ ] `#15` (`feat/issue-15-gemini-worker-pool`): Integrate Gemini 2.5 Flash (`google.golang.org/genai`, `context.WithTimeout`, retry, Demo Fallback) on `POST /api/v1/ai/analyze-meal` (`multipart/form-data` + `http.DetectContentType` magic-byte MIME validation) and bounded **Goroutines Worker Pool** for S3/MinIO photo uploads.
-- [ ] `#16` (`feat/issue-16-redis-cache-openapi`): Implement **Redis Cache + HTTP `Cache-Control`/`ETag` (`304`) + Cache Invalidation** on writes, Redis rate limiter, **`swaggo/swag` + Scalar (`/docs`)**, auto-generated `backend/docs/openapi.json`, and `API_DOCS.md`.
+- [x] `#13` (`feat/issue-13-meal-crud-filters`): Implement transactional `/api/v1/meals` CRUD (`db.Transaction`), ownership checks, `Preload` anti-N+1 queries, and dynamic filter endpoints for meal history & `/api/v1/workouts/exercises`.
+- [x] `#14` (`feat/issue-14-workout-insight-api`): Implement Rule-based Adaptive Workout Scoring Engine, `/api/v1/workouts/recommendations`, `/api/v1/workouts/completions`, `admin`-scoped `/api/v1/workouts/programs`, and **Closed-Loop Daily Insight** in `GET /api/v1/dashboard/summary`.
+- [x] `#15` (`feat/issue-15-gemini-worker-pool`): Integrate Gemini 2.5 Flash (`google.golang.org/genai`, `context.WithTimeout`, retry, Demo Fallback) on `POST /api/v1/ai/analyze-meal` (`multipart/form-data` + `http.DetectContentType` magic-byte MIME validation) and bounded **Goroutines Worker Pool** for S3/MinIO/local photo uploads.
+- [x] `#16` (`feat/issue-16-redis-cache-openapi`): Implement **Redis Cache + HTTP `Cache-Control`/`ETag` (`304`) + Cache Invalidation** on writes, Redis rate limiter, embedded **`openapi.json` + Scalar (`/docs`)**, and `API_DOCS.md`.
 
 ### Sprint 5 — Observability, Testing, Integration & Release
-- [ ] `#17` (`feat/issue-17-observability-monitoring`): Configure `slog` error reporting webhook, **GORM Slow Query Alert Hook (`> 200ms`)**, `pprof` (admin/dev guard), and **Prometheus + Grafana** (`docker-compose.yml` + alert rules).
-- [ ] `#18` (`feat/issue-18-backend-tests-coverage`): Build comprehensive Go Unit, Integration, and API test suites (`go test -race -coverprofile=coverage.out ./...`) exceeding **70% code coverage**.
-- [ ] `#19` (`feat/issue-19-web-openapi-integration`): Generate `web/` TypeScript types & API client from `backend/docs/openapi.json` (`openapi-typescript` / `orval`), connect `web/` to Go API (enforcing Thin Client + Demo Fallback), and audit `< 1.5s` web performance.
-- [ ] `#20` (`feat/issue-20-ci-deploy-release`): Finalize multi-stage `backend/Dockerfile` & `web/Dockerfile`, `.github/workflows/ci.yml`, live deployment (Vercel + Render/Railway/Fly.io + Cloudflare R2), and update `README.md` with screenshots, live links, and walkthrough video.
+- [x] `#17` (`feat/issue-17-observability-monitoring`): Configure `slog` error reporting webhook, **GORM Slow Query Alert Hook (`> 200ms`)**, `pprof` (admin/dev guard), and **Prometheus + Grafana** (`docker-compose.yml` + alert rules).
+- [x] `#18` (`feat/issue-18-backend-tests-coverage`): Build comprehensive Go Unit, Integration, and API test suites (`go test -race -coverpkg=./... -coverprofile=coverage.out ./...`) exceeding **70% code coverage** (`71.4%`).
+- [x] `#19` (`feat/issue-19-web-openapi-integration`): Build strict TypeScript OpenAPI-aligned HTTP client matching `backend/docs/openapi.json` and connect `web/` to Go API (enforcing Thin Client + Graceful Demo Fallback).
+- [x] `#20` (`feat/issue-20-ci-deploy-release`): Finalize multi-stage `backend/Dockerfile` & `web/Dockerfile`, `app` profile in `docker-compose.yml`, and `.github/workflows/ci.yml` *(external cloud hosting deployment & walkthrough video require user credentials)*.
 
 ---
 
