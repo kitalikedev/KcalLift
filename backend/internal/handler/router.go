@@ -3,13 +3,29 @@ package handler
 import (
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/kitalikedev/kcallift/backend/docs"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
+	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/cache"
 	"github.com/kitalikedev/kcallift/backend/internal/middleware"
 	"github.com/kitalikedev/kcallift/backend/internal/service"
 )
+
+const scalarDocsHTML = `<!doctype html>
+<html>
+  <head>
+    <title>KcalLift API Reference</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <script id="api-reference" data-url="/docs/openapi.json"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+  </body>
+</html>`
 
 // RouterDeps holds all injected dependencies required by HTTP route registration.
 type RouterDeps struct {
@@ -22,6 +38,7 @@ type RouterDeps struct {
 	WorkoutHandler *WorkoutHandler
 	AIHandler      *AIHandler
 	TokenManager   *service.TokenManager
+	CacheStore     cache.Store
 }
 
 // NewRouter builds a Gin engine wired with observability, security, and API routes.
@@ -45,12 +62,19 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 	})
 
 	router.GET("/health", deps.HealthHandler.Check)
+	router.GET("/docs/openapi.json", func(c *gin.Context) {
+		c.Data(http.StatusOK, "application/json; charset=utf-8", docs.OpenAPIJSON)
+	})
+	router.GET("/docs", func(c *gin.Context) {
+		c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(scalarDocsHTML))
+	})
 
 	api := router.Group("/api/v1")
-	api.Use(middleware.CSRFDoubleSubmit())
+	api.Use(middleware.CSRFDoubleSubmit(), middleware.ETag())
 
 	if deps.AuthHandler != nil {
 		auth := api.Group("/auth")
+		auth.Use(middleware.RateLimit(deps.CacheStore, "auth", 30, time.Minute))
 		auth.GET("/csrf", deps.AuthHandler.CSRFToken)
 		auth.POST("/register", deps.AuthHandler.Register)
 		auth.POST("/login", deps.AuthHandler.Login)
@@ -94,7 +118,12 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 		}
 
 		if deps.AIHandler != nil {
-			authed.POST("/ai/analyze-meal", middleware.RequireScopes(domain.ScopeAIAnalyze), deps.AIHandler.AnalyzeMeal)
+			authed.POST(
+				"/ai/analyze-meal",
+				middleware.RequireScopes(domain.ScopeAIAnalyze),
+				middleware.RateLimit(deps.CacheStore, "ai", 10, time.Minute),
+				deps.AIHandler.AnalyzeMeal,
+			)
 		}
 	}
 
