@@ -19,6 +19,7 @@ type RouterDeps struct {
 	AuthHandler    *AuthHandler
 	ProfileHandler *ProfileHandler
 	MealHandler    *MealHandler
+	WorkoutHandler *WorkoutHandler
 	TokenManager   *service.TokenManager
 }
 
@@ -75,6 +76,20 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 			authed.PUT("/meals/:id", middleware.RequireScopes(domain.ScopeWriteMeals), deps.MealHandler.Update)
 			authed.DELETE("/meals/:id", middleware.RequireScopes(domain.ScopeWriteMeals), deps.MealHandler.Delete)
 			authed.GET("/workouts/exercises", middleware.RequireScopes(domain.ScopeReadWorkouts), deps.MealHandler.ListExercises)
+		}
+
+		if deps.WorkoutHandler != nil {
+			authed.GET("/dashboard/summary", middleware.RequireScopes(domain.ScopeReadMeals), deps.WorkoutHandler.DashboardSummary)
+			authed.GET("/workouts/recommendations", middleware.RequireScopes(domain.ScopeReadWorkouts), deps.WorkoutHandler.GetRecommendation)
+			authed.GET("/workouts/completions", middleware.RequireScopes(domain.ScopeReadWorkouts), deps.WorkoutHandler.ListCompletions)
+			authed.POST("/workouts/completions", middleware.RequireScopes(domain.ScopeWriteWorkouts), deps.WorkoutHandler.MarkComplete)
+			authed.DELETE("/workouts/completions/:id", middleware.RequireScopes(domain.ScopeWriteWorkouts), deps.WorkoutHandler.DeleteCompletion)
+
+			adminWorkouts := authed.Group("/workouts/programs")
+			adminWorkouts.Use(middleware.RequireScopes(domain.ScopeAdmin))
+			adminWorkouts.POST("", deps.WorkoutHandler.CreateProgram)
+			adminWorkouts.PUT("/:id", deps.WorkoutHandler.UpdateProgram)
+			adminWorkouts.DELETE("/:id", deps.WorkoutHandler.DeleteProgram)
 		}
 	}
 
