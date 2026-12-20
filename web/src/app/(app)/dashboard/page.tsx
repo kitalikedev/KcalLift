@@ -14,6 +14,7 @@ import {
   SkeletonCard,
 } from "@/components/ui";
 import { useDashboard } from "@/hooks/useDashboard";
+import { formatNumber } from "@/lib/format";
 
 const SevenDayTrendChart = dynamic(
   () =>
@@ -114,12 +115,12 @@ export default function DashboardPage() {
                   Remaining Today
                 </p>
                 <p className="font-mono text-3xl font-bold text-text-primary tabular-nums">
-                  {summary.remaining_calories.toLocaleString()}{" "}
+                  {formatNumber(summary.remaining_calories)}{" "}
                   <span className="text-sm font-normal text-text-muted">kcal</span>
                 </p>
                 <p className="font-mono text-xs text-text-secondary tabular-nums">
-                  {summary.consumed_calories.toLocaleString()} /{" "}
-                  {summary.target_calories.toLocaleString()} eaten
+                  {formatNumber(summary.consumed_calories)} /{" "}
+                  {formatNumber(summary.target_calories)} eaten
                 </p>
               </div>
 

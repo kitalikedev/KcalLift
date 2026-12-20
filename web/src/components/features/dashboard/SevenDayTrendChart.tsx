@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Badge, Card, CardHeader, CardTitle } from "@/components/ui";
 import type { DailyTrendPoint } from "@/types/api";
+import { formatNumber } from "@/lib/format";
 
 type SevenDayTrendChartProps = {
   points: DailyTrendPoint[];
@@ -58,13 +59,13 @@ export function SevenDayTrendChart({
             <p className="mt-1 font-mono text-xs text-text-secondary tabular-nums">
               {selected.label} ({selected.date}):{" "}
               <span className="whitespace-nowrap font-semibold text-text-primary">
-                {selected.calories.toLocaleString()} kcal
+                {formatNumber(selected.calories)} kcal
               </span>
             </p>
           ) : null}
         </div>
         <Badge tone="accent" mono>
-          Target {targetCalories.toLocaleString()} kcal
+          Target {formatNumber(targetCalories)} kcal
         </Badge>
       </CardHeader>
 
