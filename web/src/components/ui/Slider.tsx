@@ -32,6 +32,7 @@ export function Slider({
 }: SliderProps) {
   const sliderId = useId();
   const clamped = Math.min(max, Math.max(min, value));
+  const percent = ((clamped - min) / Math.max(0.0001, max - min)) * 100;
 
   return (
     <div className={cn("flex w-full flex-col gap-2", className)}>
@@ -57,7 +58,10 @@ export function Slider({
           value={clamped}
           disabled={disabled}
           onChange={(event) => onChange(Number(event.target.value))}
-          className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-bg-elevated accent-accent disabled:cursor-not-allowed disabled:opacity-50"
+          style={{
+            background: `linear-gradient(to right, #bef264 0%, #bef264 ${percent}%, #3f3f46 ${percent}%, #3f3f46 100%)`,
+          }}
+          className="h-2 w-full cursor-pointer appearance-none rounded-full border border-white/10 accent-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
         />
       </div>
 
