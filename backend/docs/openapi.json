@@ -1,0 +1,186 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "KcalLift API",
+    "version": "1.0.0",
+    "description": "API-first calorie tracking, Mifflin-St Jeor TDEE calculation, Gemini Vision meal analysis, adaptive workout recommendation, and Closed-Loop Daily Insight API."
+  },
+  "servers": [
+    { "url": "http://localhost:8080", "description": "Local development" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "ApiMeta": {
+        "type": "object",
+        "required": ["request_id"],
+        "properties": {
+          "request_id": { "type": "string" },
+          "cache": { "type": "string", "enum": ["HIT", "MISS"] },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "page": { "type": "integer" },
+              "page_size": { "type": "integer" },
+              "total_items": { "type": "integer" },
+              "total_pages": { "type": "integer" }
+            }
+          }
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "required": ["code", "message"],
+        "properties": {
+          "code": { "type": "string" },
+          "message": { "type": "string" },
+          "fields": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      },
+      "Profile": {
+        "type": "object",
+        "properties": {
+          "user_id": { "type": "string", "format": "uuid" },
+          "display_name": { "type": "string" },
+          "sex": { "type": "string", "enum": ["male", "female"] },
+          "age": { "type": "integer" },
+          "height_cm": { "type": "number" },
+          "current_weight_kg": { "type": "number" },
+          "activity_level": { "type": "string", "enum": ["sedentary", "light", "moderate", "active", "very_active"] },
+          "goal": { "type": "string", "enum": ["cut", "maintain", "bulk"] },
+          "experience_level": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+          "equipment": { "type": "string", "enum": ["full_gym", "home_dumbbell", "bodyweight"] },
+          "workout_days_per_week": { "type": "integer" },
+          "bmr": { "type": "integer" },
+          "tdee": { "type": "integer" },
+          "target_calories": { "type": "integer" },
+          "target_protein_g": { "type": "integer" },
+          "target_carbs_g": { "type": "integer" },
+          "target_fat_g": { "type": "integer" },
+          "timezone": { "type": "string" },
+          "onboarding_completed": { "type": "boolean" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "MealItem": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "food_ref_id": { "type": "string", "format": "uuid", "nullable": true },
+          "name": { "type": "string" },
+          "portion_text": { "type": "string" },
+          "calories": { "type": "integer" },
+          "protein_g": { "type": "number" },
+          "carbs_g": { "type": "number" },
+          "fat_g": { "type": "number" },
+          "sort_order": { "type": "integer" }
+        }
+      },
+      "MealLog": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "user_id": { "type": "string", "format": "uuid" },
+          "logged_date": { "type": "string", "format": "date" },
+          "meal_type": { "type": "string", "enum": ["breakfast", "lunch", "dinner", "snack"] },
+          "title": { "type": "string" },
+          "source": { "type": "string", "enum": ["photo", "note", "hybrid", "manual"] },
+          "raw_note": { "type": "string" },
+          "image_key": { "type": "string", "nullable": true },
+          "ai_confidence": { "type": "string", "enum": ["high", "medium", "low"] },
+          "portion_multiplier": { "type": "number" },
+          "total_calories": { "type": "integer" },
+          "total_protein_g": { "type": "number" },
+          "total_carbs_g": { "type": "number" },
+          "total_fat_g": { "type": "number" },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/MealItem" } }
+        }
+      },
+      "Exercise": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "muscle_group": { "type": "string", "enum": ["chest", "back", "legs", "shoulders", "arms", "core"] },
+          "equipment": { "type": "string", "enum": ["full_gym", "home_dumbbell", "bodyweight"] },
+          "difficulty": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+          "default_sets": { "type": "integer" },
+          "default_reps": { "type": "string" },
+          "rest_sec": { "type": "integer" },
+          "cue": { "type": "string" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": { "summary": "Readiness probe (Postgres, Redis, MinIO)", "tags": ["System"], "responses": { "200": { "description": "Healthy" }, "503": { "description": "Degraded" } } }
+    },
+    "/metrics": {
+      "get": { "summary": "Prometheus metrics exposition", "tags": ["Observability"], "responses": { "200": { "description": "Prometheus metrics" } } }
+    },
+    "/api/v1/auth/csrf": {
+      "get": { "summary": "Issue CSRF double-submit cookie & token", "tags": ["Auth"], "responses": { "200": { "description": "CSRF token issued" } } }
+    },
+    "/api/v1/auth/register": {
+      "post": { "summary": "Register account & issue JWT pair", "tags": ["Auth"], "responses": { "201": { "description": "Created" }, "400": { "description": "Validation error" }, "409": { "description": "Email exists" } } }
+    },
+    "/api/v1/auth/login": {
+      "post": { "summary": "Sign in & issue JWT pair", "tags": ["Auth"], "responses": { "200": { "description": "Authenticated" }, "401": { "description": "Invalid credentials" } } }
+    },
+    "/api/v1/auth/refresh": {
+      "post": { "summary": "Rotate refresh token atomically", "tags": ["Auth"], "responses": { "200": { "description": "Rotated" }, "401": { "description": "Invalid/revoked token" } } }
+    },
+    "/api/v1/auth/logout": {
+      "post": { "summary": "Revoke refresh token", "tags": ["Auth"], "security": [{ "BearerAuth": [] }], "responses": { "200": { "description": "Logged out" } } }
+    },
+    "/api/v1/profile": {
+      "get": { "summary": "Get user profile & TDEE targets (read:profile)", "tags": ["Profile"], "security": [{ "BearerAuth": [] }], "responses": { "200": { "description": "Profile" }, "304": { "description": "Not Modified" }, "404": { "description": "Not found" } } },
+      "put": { "summary": "Update profile & recompute TDEE (write:profile)", "tags": ["Profile"], "security": [{ "BearerAuth": [] }], "responses": { "200": { "description": "Updated profile" } } }
+    },
+    "/api/v1/weights": {
+      "get": { "summary": "List daily weight logs (read:profile)", "tags": ["Profile"], "security": [{ "BearerAuth": [] }], "responses": { "200": { "description": "Weight logs" } } },
+      "post": { "summary": "Log weight & sync profile transactionally (write:profile)", "tags": ["Profile"], "security": [{ "BearerAuth": [] }], "responses": { "201": { "description": "Logged" } } }
+    },
+    "/api/v1/dashboard/summary": {
+      "get": { "summary": "Daily summary, 7-day trend & Closed-Loop Insight (read:meals)", "tags": ["Dashboard"], "security": [{ "BearerAuth": [] }], "responses": { "200": { "description": "Summary" }, "304": { "description": "Not Modified" } } }
+    },
+    "/api/v1/meals": {
+      "get": { "summary": "Query & filter meal history (read:meals)", "tags": ["Meals"], "security": [{ "BearerAuth": [] }], "responses": { "200": { "description": "Paginated meals" } } },
+      "post": { "summary": "Create meal atomically (write:meals)", "tags": ["Meals"], "security": [{ "BearerAuth": [] }], "responses": { "201": { "description": "Created" } } }
+    },
+    "/api/v1/meals/{id}": {
+      "put": { "summary": "Update owned meal atomically (write:meals)", "tags": ["Meals"], "security": [{ "BearerAuth": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }], "responses": { "200": { "description": "Updated" }, "403": { "description": "Forbidden" }, "404": { "description": "Not found" } } },
+      "delete": { "summary": "Delete owned meal (write:meals)", "tags": ["Meals"], "security": [{ "BearerAuth": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }], "responses": { "200": { "description": "Deleted" }, "403": { "description": "Forbidden" } } }
+    },
+    "/api/v1/ai/analyze-meal": {
+      "post": { "summary": "Analyze meal photo/note with Gemini 2.5 Flash or Demo Fallback (ai:analyze)", "tags": ["AI"], "security": [{ "BearerAuth": [] }], "responses": { "200": { "description": "Analyzed items" }, "400": { "description": "Invalid image/input" }, "413": { "description": "File too large" }, "429": { "description": "Rate limited" } } }
+    },
+    "/api/v1/workouts/recommendations": {
+      "get": { "summary": "Top-scored adaptive workout split (read:workouts)", "tags": ["Workouts"], "security": [{ "BearerAuth": [] }], "responses": { "200": { "description": "Recommendation" } } }
+    },
+    "/api/v1/workouts/exercises": {
+      "get": { "summary": "Filter exercise library dynamically (read:workouts)", "tags": ["Workouts"], "security": [{ "BearerAuth": [] }], "responses": { "200": { "description": "Exercises" }, "304": { "description": "Not Modified" } } }
+    },
+    "/api/v1/workouts/completions": {
+      "get": { "summary": "List completions (read:workouts)", "tags": ["Workouts"], "security": [{ "BearerAuth": [] }], "responses": { "200": { "description": "Completions" } } },
+      "post": { "summary": "Mark session complete (write:workouts)", "tags": ["Workouts"], "security": [{ "BearerAuth": [] }], "responses": { "201": { "description": "Recorded" } } }
+    },
+    "/api/v1/workouts/completions/{id}": {
+      "delete": { "summary": "Undo owned completion (write:workouts)", "tags": ["Workouts"], "security": [{ "BearerAuth": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }], "responses": { "200": { "description": "Deleted" }, "403": { "description": "Forbidden" } } }
+    },
+    "/api/v1/workouts/programs": {
+      "post": { "summary": "Create workout program (admin scope)", "tags": ["Workouts Admin"], "security": [{ "BearerAuth": [] }], "responses": { "201": { "description": "Created" }, "403": { "description": "Admin required" } } }
+    },
+    "/api/v1/workouts/programs/{id}": {
+      "put": { "summary": "Update workout program (admin scope)", "tags": ["Workouts Admin"], "security": [{ "BearerAuth": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Updated" }, "403": { "description": "Admin required" } } },
+      "delete": { "summary": "Delete workout program (admin scope)", "tags": ["Workouts Admin"], "security": [{ "BearerAuth": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Deleted" }, "403": { "description": "Admin required" } } }
+    }
+  }
+}
