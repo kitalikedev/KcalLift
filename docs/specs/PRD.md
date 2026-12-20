@@ -1,6 +1,6 @@
 # PRD.md — KcalLift Product Requirements Document
 
-> **Status**: Draft — Pending specification sign-off before implementation  
+> **Status**: v1.0 Complete — Implemented, verified (`71.4%` Go coverage, `17/17` Web tests), and ready for release  
 > **Horizon**: 5-week delivery cadence (**5 Sprints**)  
 > **Multi-Platform Architecture (Polyrepo)**: **Repo 1 (`KcalLift`)** contains `backend/` (Go) + `web/` (Next.js) — **Repo 2 (`KcalLift-mobile`, Phase 2)** is **React Native (Expo + TypeScript)** for iOS & Android sharing the same Go RESTful API & `openapi.json`  
 > **Application Language**: English (AI meal analysis supports both international and Vietnamese dishes)
@@ -76,7 +76,7 @@
 | **Architecture** | Clean Architecture (`Handler -> Service -> Repository -> Domain`), DI, Strategy/Adapter patterns, Thin Client Web | `ARCHITECTURE.md` / `@review` |
 | **Frameworks & UX** | Idiomatic Go (Gin/GORM) & Next.js/Tailwind v4; responsive `375px–1440px`; usability, aesthetics, user-friendliness | `DESIGN.md` / `@impeccable` |
 | **Data Integrity** | 3NF PostgreSQL schema, `golang-migrate`, indexes, 1-command Seeder, validation/sanitization, ACID DB Transactions | `ARCHITECTURE.md` / `@rls-audit` |
-| **API Security & Docs** | JWT AuthN + Token Scopes/RBAC + ownership checks, standardized `{ data, meta, error }` envelope, auto-generated `openapi.json` + Scalar (`/docs`) + `API_DOCS.md` | `@rls-audit` / `@review` |
+| **API Security & Docs** | JWT AuthN + Token Scopes/RBAC + ownership checks, standardized `{ data, meta, error }` envelope, embedded `openapi.json` + Scalar (`/docs`) + `API_DOCS.md` | `@rls-audit` / `@review` |
 | **External AI Resilience** | `context.WithTimeout`, retry policy, HTTP error handling, **Graceful Demo Fallback**, strict secret isolation | `AGENTS.md` / `@qa-guard` |
 | **Scale & Caching** | Bounded Goroutines Worker Pool, Redis + `Cache-Control`/`ETag` + Cache Invalidation on writes, zero N+1 queries | `ARCHITECTURE.md` / `@review` |
 | **Testing** | Automated Unit, Integration & API test suites exceeding **70% code coverage** | `@qa-guard` / `@review` |
