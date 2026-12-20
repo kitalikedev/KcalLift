@@ -1,0 +1,104 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/kitalikedev/kcallift/backend/internal/config"
+	"github.com/kitalikedev/kcallift/backend/internal/domain"
+	"github.com/kitalikedev/kcallift/backend/internal/handler"
+	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/cache"
+	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/database"
+	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/storage"
+	"github.com/kitalikedev/kcallift/backend/internal/repository"
+	"github.com/kitalikedev/kcallift/backend/internal/service"
+)
+
+const serviceName = "kcallift-api"
+
+func main() {
+	cfg, err := config.Load()
+	if err != nil {
+		bootstrapLogger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+		bootstrapLogger.Error("config_load_failed", "error", err)
+		os.Exit(1)
+	}
+
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		Level: cfg.SlogLevel(),
+	}))
+	slog.SetDefault(logger)
+
+	if cfg.AppEnv == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
+	// Dependency Injection wiring
+	checkers := make(map[string]domain.HealthChecker, 3)
+
+	db, err := database.NewPostgres(cfg.DatabaseURL, cfg.SlowQueryThreshold)
+	if err != nil {
+		logger.Warn("postgres_init_warning", "error", err)
+	} else {
+		sqlDB, dbErr := db.DB()
+		if dbErr == nil {
+			defer func() { _ = sqlDB.Close() }()
+		}
+	}
+	checkers["postgres"] = database.NewPinger(db)
+
+	redisClient := cache.NewRedisClient(cfg.RedisAddr, cfg.RedisPassword, cfg.RedisDB)
+	defer func() { _ = redisClient.Close() }()
+	checkers["redis"] = cache.NewPinger(redisClient)
+
+	checkers["storage"] = storage.NewHealthChecker(cfg.S3Endpoint)
+
+	healthRepo := repository.NewHealthRepository(checkers)
+	healthService := service.NewHealthService(serviceName, cfg.AppVersion, cfg.HealthCheckTimeout, healthRepo)
+	healthHandler := handler.NewHealthHandler(healthService)
+
+	router := handler.NewRouter(handler.RouterDeps{
+		Logger:         logger,
+		AllowedOrigins: cfg.CORSAllowedOrigins,
+		HealthHandler:  healthHandler,
+	})
+
+	server := &http.Server{
+		Addr:              fmt.Sprintf(":%d", cfg.Port),
+		Handler:           router,
+		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
+		ReadTimeout:       cfg.ReadTimeout,
+		WriteTimeout:      cfg.WriteTimeout,
+		IdleTimeout:       cfg.IdleTimeout,
+	}
+
+	go func() {
+		logger.Info("server_starting", "service", serviceName, "version", cfg.AppVersion, "env", cfg.AppEnv, "port", cfg.Port)
+		if serveErr := server.ListenAndServe(); serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
+			logger.Error("server_failed", "error", serveErr)
+			os.Exit(1)
+		}
+	}()
+
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
+	sig := <-stop
+	logger.Info("server_shutdown_initiated", "signal", sig.String())
+
+	ctx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+	defer cancel()
+	if err := server.Shutdown(ctx); err != nil {
+		logger.Error("server_shutdown_error", "error", err)
+		os.Exit(1)
+	}
+	time.Sleep(50 * time.Millisecond)
+	logger.Info("server_stopped")
+}
