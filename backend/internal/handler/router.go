@@ -3,6 +3,7 @@ package handler
 import (
 	"log/slog"
 	"net/http"
+	"net/http/pprof"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -10,6 +11,7 @@ import (
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
 	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/cache"
+	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/observability"
 	"github.com/kitalikedev/kcallift/backend/internal/middleware"
 	"github.com/kitalikedev/kcallift/backend/internal/service"
 )
@@ -39,6 +41,8 @@ type RouterDeps struct {
 	AIHandler      *AIHandler
 	TokenManager   *service.TokenManager
 	CacheStore     cache.Store
+	Metrics        *observability.Metrics
+	EnablePprof    bool
 }
 
 // NewRouter builds a Gin engine wired with observability, security, and API routes.
@@ -50,7 +54,7 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 		middleware.RequestID(),
 		middleware.SecurityHeaders(),
 		middleware.CORS(deps.AllowedOrigins),
-		middleware.StructuredLogger(deps.Logger),
+		middleware.StructuredLogger(deps.Logger, deps.Metrics),
 		middleware.Recovery(deps.Logger),
 	)
 
@@ -62,6 +66,24 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 	})
 
 	router.GET("/health", deps.HealthHandler.Check)
+	router.GET("/metrics", func(c *gin.Context) {
+		m := deps.Metrics
+		if m == nil {
+			m = observability.NewMetrics()
+		}
+		c.Data(http.StatusOK, "text/plain; version=0.0.4; charset=utf-8", []byte(m.PrometheusText()))
+	})
+	if deps.EnablePprof {
+		dbg := router.Group("/debug/pprof")
+		if deps.TokenManager != nil {
+			dbg.Use(middleware.RequireAuth(deps.TokenManager), middleware.RequireScopes(domain.ScopeAdmin))
+		}
+		dbg.GET("/", gin.WrapF(pprof.Index))
+		dbg.GET("/cmdline", gin.WrapF(pprof.Cmdline))
+		dbg.GET("/profile", gin.WrapF(pprof.Profile))
+		dbg.GET("/symbol", gin.WrapF(pprof.Symbol))
+		dbg.GET("/trace", gin.WrapF(pprof.Trace))
+	}
 	router.GET("/docs/openapi.json", func(c *gin.Context) {
 		c.Data(http.StatusOK, "application/json; charset=utf-8", docs.OpenAPIJSON)
 	})

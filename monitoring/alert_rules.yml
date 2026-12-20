@@ -1,0 +1,34 @@
+groups:
+  - name: kcallift_alerts
+    rules:
+      - alert: High5xxErrorRate
+        expr: rate(http_request_errors_5xx_total[5m]) / clamp_min(rate(http_requests_total[5m]), 0.001) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "KcalLift API 5xx error rate exceeded 5%"
+
+      - alert: SlowQuerySpike
+        expr: increase(db_slow_queries_total[5m]) > 5
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Database slow queries (>200ms) spiked above threshold"
+
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host CPU usage exceeded 85%"
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host RAM usage exceeded 85%"

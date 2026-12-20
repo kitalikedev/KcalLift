@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
+	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/observability"
 )
 
 const requestIDHeader = "X-Request-ID"
@@ -41,7 +42,11 @@ func isSafeRequestID(id string) bool {
 }
 
 // StructuredLogger emits one JSON log line per request without secrets or PII.
-func StructuredLogger(logger *slog.Logger) gin.HandlerFunc {
+func StructuredLogger(logger *slog.Logger, metrics ...*observability.Metrics) gin.HandlerFunc {
+	var m *observability.Metrics
+	if len(metrics) > 0 {
+		m = metrics[0]
+	}
 	return func(c *gin.Context) {
 		start := time.Now()
 		c.Next()
@@ -52,6 +57,7 @@ func StructuredLogger(logger *slog.Logger) gin.HandlerFunc {
 		}
 		status := c.Writer.Status()
 		latencyMS := time.Since(start).Milliseconds()
+		m.ObserveHTTP(status, latencyMS)
 
 		attrs := []any{
 			"request_id", response.RequestID(c),

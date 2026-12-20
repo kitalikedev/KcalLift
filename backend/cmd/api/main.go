@@ -18,6 +18,7 @@ import (
 	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/ai"
 	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/cache"
 	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/database"
+	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/observability"
 	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/storage"
 	"github.com/kitalikedev/kcallift/backend/internal/repository"
 	"github.com/kitalikedev/kcallift/backend/internal/service"
@@ -42,10 +43,14 @@ func main() {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
+	metrics := observability.NewMetrics()
+	alerter := observability.NewWebhookAlerter(cfg.AlertWebhookURL)
+	slowQueryLogger := database.NewSlowQueryLogger(logger, cfg.SlowQueryThreshold, metrics, alerter)
+
 	// Dependency Injection wiring
 	checkers := make(map[string]domain.HealthChecker, 3)
 
-	db, err := database.NewPostgres(cfg.DatabaseURL, cfg.SlowQueryThreshold)
+	db, err := database.NewPostgres(cfg.DatabaseURL, cfg.SlowQueryThreshold, slowQueryLogger)
 	if err != nil {
 		logger.Warn("postgres_init_warning", "error", err)
 	} else {
@@ -131,6 +136,8 @@ func main() {
 		AIHandler:      aiHandler,
 		TokenManager:   tokenManager,
 		CacheStore:     cacheStore,
+		Metrics:        metrics,
+		EnablePprof:    cfg.AppEnv != "production",
 	})
 
 	server := &http.Server{

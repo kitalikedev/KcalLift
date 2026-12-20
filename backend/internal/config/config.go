@@ -31,6 +31,7 @@ type Config struct {
 	JWTRefreshTTL        time.Duration `validate:"required"`
 	CSRFSecret           string        `validate:"required,min=16"`
 	SlowQueryThreshold   time.Duration `validate:"required"`
+	AlertWebhookURL      string
 	HealthCheckTimeout   time.Duration `validate:"required"`
 	ReadHeaderTimeout    time.Duration `validate:"required"`
 	ReadTimeout          time.Duration `validate:"required"`
@@ -100,6 +101,7 @@ func Load() (*Config, error) {
 		JWTRefreshTTL:      time.Duration(jwtRefreshHrs) * time.Hour,
 		CSRFSecret:         csrfSecret,
 		SlowQueryThreshold: time.Duration(slowQueryMs) * time.Millisecond,
+		AlertWebhookURL:    strings.TrimSpace(os.Getenv("ALERT_WEBHOOK_URL")),
 		HealthCheckTimeout: 2 * time.Second,
 		ReadHeaderTimeout:  5 * time.Second,
 		ReadTimeout:        15 * time.Second,
