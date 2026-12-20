@@ -1,0 +1,84 @@
+package config
+
+import (
+	"log/slog"
+	"testing"
+	"time"
+)
+
+func TestLoadDefaults(t *testing.T) {
+	t.Setenv("APP_ENV", "")
+	t.Setenv("PORT", "")
+	t.Setenv("LOG_LEVEL", "")
+	t.Setenv("CORS_ALLOWED_ORIGINS", "")
+	t.Setenv("REDIS_DB", "")
+	t.Setenv("SLOW_QUERY_THRESHOLD_MS", "")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("expected default config to load, got error: %v", err)
+	}
+	if cfg.AppEnv != "development" {
+		t.Fatalf("expected development env, got %q", cfg.AppEnv)
+	}
+	if cfg.Port != 8080 {
+		t.Fatalf("expected port 8080, got %d", cfg.Port)
+	}
+	if cfg.SlowQueryThreshold != 200*time.Millisecond {
+		t.Fatalf("expected 200ms slow query threshold, got %v", cfg.SlowQueryThreshold)
+	}
+	if cfg.SlogLevel() != slog.LevelInfo {
+		t.Fatalf("expected LevelInfo, got %v", cfg.SlogLevel())
+	}
+}
+
+func TestLoadOverridesAndValidation(t *testing.T) {
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("PORT", "9090")
+	t.Setenv("LOG_LEVEL", "warn")
+	t.Setenv("CORS_ALLOWED_ORIGINS", "https://kcallift.app, https://www.kcallift.app")
+	t.Setenv("REDIS_DB", "2")
+	t.Setenv("SLOW_QUERY_THRESHOLD_MS", "350")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("expected valid override config, got error: %v", err)
+	}
+	if cfg.Port != 9090 || len(cfg.CORSAllowedOrigins) != 2 || cfg.RedisDB != 2 {
+		t.Fatalf("unexpected overrides loaded: %+v", cfg)
+	}
+	if cfg.SlogLevel() != slog.LevelWarn {
+		t.Fatalf("expected LevelWarn, got %v", cfg.SlogLevel())
+	}
+
+	t.Setenv("PORT", "not-a-number")
+	if _, err := Load(); err == nil {
+		t.Fatalf("expected error for non-integer PORT")
+	}
+
+	t.Setenv("PORT", "70000")
+	if _, err := Load(); err == nil {
+		t.Fatalf("expected validation error for out-of-range PORT")
+	}
+
+	t.Setenv("PORT", "8080")
+	t.Setenv("SLOW_QUERY_THRESHOLD_MS", "0")
+	if _, err := Load(); err == nil {
+		t.Fatalf("expected error for non-positive SLOW_QUERY_THRESHOLD_MS")
+	}
+}
+
+func TestSlogLevels(t *testing.T) {
+	cases := map[string]slog.Level{
+		"debug": slog.LevelDebug,
+		"info":  slog.LevelInfo,
+		"warn":  slog.LevelWarn,
+		"error": slog.LevelError,
+	}
+	for input, want := range cases {
+		cfg := &Config{LogLevel: input}
+		if got := cfg.SlogLevel(); got != want {
+			t.Fatalf("for %q expected %v, got %v", input, want, got)
+		}
+	}
+}
