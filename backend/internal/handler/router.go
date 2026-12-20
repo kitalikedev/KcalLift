@@ -18,6 +18,7 @@ type RouterDeps struct {
 	HealthHandler  *HealthHandler
 	AuthHandler    *AuthHandler
 	ProfileHandler *ProfileHandler
+	MealHandler    *MealHandler
 	TokenManager   *service.TokenManager
 }
 
@@ -57,13 +58,24 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 		}
 	}
 
-	if deps.ProfileHandler != nil && deps.TokenManager != nil {
+	if deps.TokenManager != nil {
 		authed := api.Group("")
 		authed.Use(middleware.RequireAuth(deps.TokenManager))
-		authed.GET("/profile", middleware.RequireScopes(domain.ScopeReadProfile), deps.ProfileHandler.Get)
-		authed.PUT("/profile", middleware.RequireScopes(domain.ScopeWriteProfile), deps.ProfileHandler.Update)
-		authed.GET("/weights", middleware.RequireScopes(domain.ScopeReadProfile), deps.ProfileHandler.ListWeights)
-		authed.POST("/weights", middleware.RequireScopes(domain.ScopeWriteProfile), deps.ProfileHandler.LogWeight)
+
+		if deps.ProfileHandler != nil {
+			authed.GET("/profile", middleware.RequireScopes(domain.ScopeReadProfile), deps.ProfileHandler.Get)
+			authed.PUT("/profile", middleware.RequireScopes(domain.ScopeWriteProfile), deps.ProfileHandler.Update)
+			authed.GET("/weights", middleware.RequireScopes(domain.ScopeReadProfile), deps.ProfileHandler.ListWeights)
+			authed.POST("/weights", middleware.RequireScopes(domain.ScopeWriteProfile), deps.ProfileHandler.LogWeight)
+		}
+
+		if deps.MealHandler != nil {
+			authed.GET("/meals", middleware.RequireScopes(domain.ScopeReadMeals), deps.MealHandler.List)
+			authed.POST("/meals", middleware.RequireScopes(domain.ScopeWriteMeals), deps.MealHandler.Create)
+			authed.PUT("/meals/:id", middleware.RequireScopes(domain.ScopeWriteMeals), deps.MealHandler.Update)
+			authed.DELETE("/meals/:id", middleware.RequireScopes(domain.ScopeWriteMeals), deps.MealHandler.Delete)
+			authed.GET("/workouts/exercises", middleware.RequireScopes(domain.ScopeReadWorkouts), deps.MealHandler.ListExercises)
+		}
 	}
 
 	return router
