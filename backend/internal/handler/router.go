@@ -20,6 +20,7 @@ type RouterDeps struct {
 	ProfileHandler *ProfileHandler
 	MealHandler    *MealHandler
 	WorkoutHandler *WorkoutHandler
+	AIHandler      *AIHandler
 	TokenManager   *service.TokenManager
 }
 
@@ -90,6 +91,10 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 			adminWorkouts.POST("", deps.WorkoutHandler.CreateProgram)
 			adminWorkouts.PUT("/:id", deps.WorkoutHandler.UpdateProgram)
 			adminWorkouts.DELETE("/:id", deps.WorkoutHandler.DeleteProgram)
+		}
+
+		if deps.AIHandler != nil {
+			authed.POST("/ai/analyze-meal", middleware.RequireScopes(domain.ScopeAIAnalyze), deps.AIHandler.AnalyzeMeal)
 		}
 	}
 

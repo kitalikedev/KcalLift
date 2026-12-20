@@ -15,6 +15,7 @@ import (
 	"github.com/kitalikedev/kcallift/backend/internal/config"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler"
+	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/ai"
 	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/cache"
 	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/database"
 	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/storage"
@@ -66,10 +67,14 @@ func main() {
 	healthHandler := handler.NewHealthHandler(healthService)
 
 	tokenManager := service.NewTokenManager(cfg.JWTSecret, cfg.JWTAccessTTL, cfg.JWTRefreshTTL)
+	uploadPool := service.NewUploadWorkerPool(storage.NewLocalObjectStorage(cfg.UploadDir), logger, 2, 32)
+	defer uploadPool.Shutdown()
+
 	var authHandler *handler.AuthHandler
 	var profileHandler *handler.ProfileHandler
 	var mealHandler *handler.MealHandler
 	var workoutHandler *handler.WorkoutHandler
+	var aiHandler *handler.AIHandler
 	if db != nil {
 		authRepo := repository.NewAuthRepository(db)
 		authService := service.NewAuthService(authRepo, tokenManager)
@@ -90,6 +95,9 @@ func main() {
 		workoutService := service.NewWorkoutService(workoutRepo, profileRepo, scorer)
 		dashboardService := service.NewDashboardService(profileRepo, mealRepo, workoutRepo, scorer, insightEngine)
 		workoutHandler = handler.NewWorkoutHandler(workoutService, dashboardService, nil)
+
+		aiService := service.NewAIAnalysisService(ai.NewGeminiAnalyzer(cfg.GeminiAPIKey), workoutRepo, uploadPool, cfg.GeminiTimeout)
+		aiHandler = handler.NewAIHandler(aiService)
 	}
 
 	router := handler.NewRouter(handler.RouterDeps{
@@ -100,6 +108,7 @@ func main() {
 		ProfileHandler: profileHandler,
 		MealHandler:    mealHandler,
 		WorkoutHandler: workoutHandler,
+		AIHandler:      aiHandler,
 		TokenManager:   tokenManager,
 	})
 
