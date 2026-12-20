@@ -58,6 +58,7 @@ func main() {
 
 	redisClient := cache.NewRedisClient(cfg.RedisAddr, cfg.RedisPassword, cfg.RedisDB)
 	defer func() { _ = redisClient.Close() }()
+	cacheStore := cache.NewRedisStore(redisClient)
 	checkers["redis"] = cache.NewPinger(redisClient)
 
 	checkers["storage"] = storage.NewHealthChecker(cfg.S3Endpoint)
@@ -69,6 +70,17 @@ func main() {
 	tokenManager := service.NewTokenManager(cfg.JWTSecret, cfg.JWTAccessTTL, cfg.JWTRefreshTTL)
 	uploadPool := service.NewUploadWorkerPool(storage.NewLocalObjectStorage(cfg.UploadDir), logger, 2, 32)
 	defer uploadPool.Shutdown()
+
+	invalidateDashboard := func(userID string) {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		cacheStore.DeleteByPrefix(ctx, "dashboard:"+userID+":")
+	}
+	invalidateWorkouts := func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		cacheStore.DeleteByPrefix(ctx, "workout:")
+	}
 
 	var authHandler *handler.AuthHandler
 	var profileHandler *handler.ProfileHandler
@@ -82,19 +94,27 @@ func main() {
 
 		profileRepo := repository.NewProfileRepository(db)
 		profileService := service.NewProfileService(profileRepo, domain.NewMifflinStJeorCalculator())
-		profileHandler = handler.NewProfileHandler(profileService, nil)
+		profileHandler = handler.NewProfileHandler(profileService, invalidateDashboard)
 
 		mealRepo := repository.NewMealRepository(db)
 		mealService := service.NewMealService(mealRepo)
 		exerciseRepo := repository.NewExerciseRepository(db)
-		mealHandler = handler.NewMealHandler(mealService, exerciseRepo, nil)
+		mealHandler = handler.NewMealHandler(mealService, exerciseRepo, func(userID, _ string) {
+			invalidateDashboard(userID)
+		})
 
 		workoutRepo := repository.NewWorkoutRepository(db)
 		scorer := domain.NewRuleBasedWorkoutScorer()
 		insightEngine := domain.NewClosedLoopInsightEngine()
 		workoutService := service.NewWorkoutService(workoutRepo, profileRepo, scorer)
 		dashboardService := service.NewDashboardService(profileRepo, mealRepo, workoutRepo, scorer, insightEngine)
-		workoutHandler = handler.NewWorkoutHandler(workoutService, dashboardService, nil)
+		workoutHandler = handler.NewWorkoutHandler(workoutService, dashboardService, func(kind, userID string) {
+			if kind == "dashboard" && userID != "" {
+				invalidateDashboard(userID)
+				return
+			}
+			invalidateWorkouts()
+		})
 
 		aiService := service.NewAIAnalysisService(ai.NewGeminiAnalyzer(cfg.GeminiAPIKey), workoutRepo, uploadPool, cfg.GeminiTimeout)
 		aiHandler = handler.NewAIHandler(aiService)
@@ -110,6 +130,7 @@ func main() {
 		WorkoutHandler: workoutHandler,
 		AIHandler:      aiHandler,
 		TokenManager:   tokenManager,
+		CacheStore:     cacheStore,
 	})
 
 	server := &http.Server{
