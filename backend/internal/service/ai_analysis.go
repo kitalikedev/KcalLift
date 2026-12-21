@@ -9,7 +9,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
-	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/ai"
 	"github.com/kitalikedev/kcallift/backend/internal/repository"
 )
 
@@ -89,12 +88,11 @@ func (s *aiAnalysisService) AnalyzeMeal(ctx context.Context, userID uuid.UUID, i
 	foods, _ := s.loadFoods(ctx)
 
 	if in.ForceFallback || s.analyzer == nil {
-		fb := ai.FallbackEstimate(in.Note, foods, "Demo Fallback active — adjust the portion slider to verify macros.")
+		fb := domain.FallbackEstimate(in.Note, foods, "Demo Fallback active — adjust the portion slider to verify macros.")
 		fb.ImageKey = imageKey
 		return &fb, nil
 	}
 
-	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {
 		callCtx, cancel := context.WithTimeout(ctx, s.timeout)
 		res, err := s.analyzer.Analyze(callCtx, in)
@@ -103,17 +101,12 @@ func (s *aiAnalysisService) AnalyzeMeal(ctx context.Context, userID uuid.UUID, i
 			res.ImageKey = imageKey
 			return &res, nil
 		}
-		lastErr = err
 		if errors.Is(ctx.Err(), context.Canceled) {
 			break
 		}
 	}
 
-	reason := "AI analysis timed out or is unavailable — Demo Fallback active."
-	if lastErr != nil {
-		reason = "Demo Fallback active — scrub the portion slider to verify your macros."
-	}
-	fb := ai.FallbackEstimate(in.Note, foods, reason)
+	fb := domain.FallbackEstimate(in.Note, foods, "Demo Fallback active — scrub the portion slider to verify your macros.")
 	fb.ImageKey = imageKey
 	return &fb, nil
 }

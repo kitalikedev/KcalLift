@@ -231,7 +231,7 @@ func (s *dashboardService) GetSummary(ctx context.Context, userID uuid.UUID, dat
 	foods, _ := s.workoutRepo.ListFoodReferences(ctx)
 	remainingCal := profile.TargetCalories - consumedCal
 	remainingP := float64(profile.TargetProteinG) - consumedP
-	insight := s.insightEngine.Generate(*profile, trainingCtx, remainingCal, remainingP, foods)
+	insight := s.insightEngine.Generate(trainingCtx, remainingCal, remainingP, foods)
 
 	return &domain.DashboardSummary{
 		Date:              dateISO,
