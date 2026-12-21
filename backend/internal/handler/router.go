@@ -10,10 +10,8 @@ import (
 	"github.com/kitalikedev/kcallift/backend/docs"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
-	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/cache"
 	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/observability"
 	"github.com/kitalikedev/kcallift/backend/internal/middleware"
-	"github.com/kitalikedev/kcallift/backend/internal/service"
 )
 
 const scalarDocsHTML = `<!doctype html>
@@ -40,10 +38,10 @@ type RouterDeps struct {
 	WorkoutHandler   *WorkoutHandler
 	DashboardHandler *DashboardHandler
 	AIHandler        *AIHandler
-	TokenManager   *service.TokenManager
-	CacheStore     cache.Store
-	Metrics        *observability.Metrics
-	EnablePprof    bool
+	TokenManager     middleware.AccessTokenVerifier
+	CacheStore       middleware.RateLimitCounter
+	Metrics          *observability.Metrics
+	EnablePprof      bool
 }
 
 // NewRouter builds a Gin engine wired with observability, security, and API routes.

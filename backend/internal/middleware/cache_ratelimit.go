@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -12,8 +13,12 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
-	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/cache"
 )
+
+// RateLimitCounter abstracts atomic fixed-window increment operations for rate limiting.
+type RateLimitCounter interface {
+	IncrWithTTL(ctx context.Context, key string, ttl time.Duration) int64
+}
 
 type bufferingWriter struct {
 	gin.ResponseWriter
@@ -60,7 +65,7 @@ func ETag() gin.HandlerFunc {
 }
 
 // RateLimit applies a fixed-window request limit backed by Redis (or in-memory fallback).
-func RateLimit(store cache.Store, bucket string, limit int64, window time.Duration) gin.HandlerFunc {
+func RateLimit(store RateLimitCounter, bucket string, limit int64, window time.Duration) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if store == nil || limit <= 0 {
 			c.Next()
