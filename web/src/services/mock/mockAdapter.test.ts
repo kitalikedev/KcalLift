@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { mockAdapter, resetMockStore } from "./mockAdapter";
-import { formatIsoDate } from "./seed";
+import { formatIsoDate } from "@/lib/date";
 import { formatNumber } from "@/lib/format";
 
 describe("mockAdapter API contract", () => {

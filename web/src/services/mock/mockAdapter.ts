@@ -25,6 +25,7 @@ import type {
   SignupInput,
   UpdateProfileInput,
 } from "@/lib/validators";
+import { formatIsoDate, getOffsetIsoDate, getWeekStartIso } from "@/lib/date";
 import {
   DEMO_USER_ID,
   SEED_EXERCISES,
@@ -34,9 +35,6 @@ import {
   buildSeedCompletions,
   buildSeedMeals,
   buildSeedWeightLogs,
-  formatIsoDate,
-  getOffsetIsoDate,
-  getWeekStartIso,
 } from "./seed";
 
 const STORE_KEY = "kcallift_mock_store_v3";

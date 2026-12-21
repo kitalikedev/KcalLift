@@ -14,8 +14,8 @@ import {
   createMealSchema,
   type MealItemInput,
 } from "@/lib/validators";
+import { formatIsoDate } from "@/lib/date";
 import { kcalliftApi } from "@/services/api";
-import { formatIsoDate } from "@/services/mock/seed";
 import type { AiConfidence, MealType } from "@/types/api";
 
 export type EditableMealItem = Omit<MealItemInput, "sort_order"> & {

@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { showToast } from "@/hooks/useToast";
+import { formatIsoDate, getOffsetIsoDate } from "@/lib/date";
 import { kcalliftApi } from "@/services/api";
-import { formatIsoDate, getOffsetIsoDate } from "@/services/mock/seed";
 import type {
   DashboardSummary,
   FoodReference,

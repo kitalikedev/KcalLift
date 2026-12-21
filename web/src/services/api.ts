@@ -1,7 +1,7 @@
+import { isDemoModeEnabled } from "@/lib/demo-mode";
 import { mockAdapter } from "./mock/mockAdapter";
 import {
   createOpenApiClient,
-  isDemoModeActive,
   readAccessToken,
   writeAccessToken,
 } from "./openapi/client";
@@ -14,7 +14,7 @@ export const openApiClient = API_BASE_URL
   : null;
 
 function shouldUseLiveApi(): boolean {
-  return Boolean(openApiClient && !isDemoModeActive() && readAccessToken());
+  return Boolean(openApiClient && !isDemoModeEnabled() && readAccessToken());
 }
 
 function isNetworkUnavailable<T>(env: ApiEnvelope<T>): boolean {
@@ -32,7 +32,7 @@ export const kcalliftApi: typeof mockAdapter = {
   auth: {
     ...mockAdapter.auth,
     async login(input) {
-      if (openApiClient && !isDemoModeActive()) {
+      if (openApiClient && !isDemoModeEnabled()) {
         const res = await openApiClient.post<AuthSession>("/auth/login", input);
         if (!isNetworkUnavailable(res)) {
           if (res.data?.access_token) {

@@ -1,7 +1,6 @@
 import type { ApiEnvelope } from "@/types/api";
 
 const TOKEN_STORAGE_KEY = "kcallift_access_token";
-const DEMO_MODE_KEY = "kcallift_demo_mode";
 
 export type OpenApiClientConfig = {
   baseUrl: string;
@@ -31,17 +30,6 @@ export function writeAccessToken(token: string | null): void {
     }
   } catch {
     // Ignore storage quota or private-mode restrictions.
-  }
-}
-
-export function isDemoModeActive(): boolean {
-  if (typeof window === "undefined") {
-    return true;
-  }
-  try {
-    return window.localStorage.getItem(DEMO_MODE_KEY) === "true";
-  } catch {
-    return false;
   }
 }
 
