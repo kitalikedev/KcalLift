@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 export type ToastTone = "success" | "info" | "warning" | "danger";
 
@@ -90,17 +90,5 @@ export function useToast() {
     getServerSnapshot,
   );
 
-  const pushToast = useCallback((input: ShowToastInput) => {
-    return showToast(input);
-  }, []);
-
-  const removeToast = useCallback((id: string) => {
-    dismissToast(id);
-  }, []);
-
-  return {
-    toasts,
-    showToast: pushToast,
-    dismissToast: removeToast,
-  };
+  return { toasts };
 }

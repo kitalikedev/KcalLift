@@ -286,7 +286,6 @@ export function useMealLogger() {
     cancelAnalyze,
     enterManualMode,
     reviewOpen,
-    setReviewOpen,
     title,
     setTitle,
     confidence,

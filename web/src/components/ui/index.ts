@@ -3,7 +3,6 @@ export {
   Button,
   getButtonClassName,
   type ButtonProps,
-  type ButtonSize,
   type ButtonVariant,
 } from "./Button";
 export {
@@ -26,6 +25,6 @@ export {
   type ProgressBarProps,
   type ProgressTone,
 } from "./ProgressBar";
-export { Skeleton, SkeletonCard } from "./Skeleton";
+export { SkeletonCard } from "./Skeleton";
 export { Slider, type SliderProps } from "./Slider";
 export { ToastViewport } from "./Toast";
