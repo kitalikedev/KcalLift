@@ -37,36 +37,26 @@ const SAMPLE_QUICK_NOTES: readonly string[] = [
 
 export default function LogMealPage() {
   const {
-    mealType,
+    capture,
+    review,
+    reviewActions,
     setMealType,
-    note,
     setNote,
-    compressedPhoto,
-    photoError,
-    isCompressing,
     handlePhotoSelect,
     clearPhoto,
-    isAnalyzing,
-    analyzeError,
     analyze,
     cancelAnalyze,
     enterManualMode,
-    reviewOpen,
-    title,
-    setTitle,
-    confidence,
-    isFallback,
-    fallbackReason,
-    portionMultiplier,
-    setPortionMultiplier,
-    items,
-    updateItem,
-    addBlankItem,
-    removeItem,
-    isSaving,
-    saveError,
-    saveMeal,
   } = useMealLogger();
+  const {
+    mealType,
+    note,
+    compressedPhoto,
+    photoError,
+    isCompressing,
+    isAnalyzing,
+    analyzeError,
+  } = capture;
 
   return (
     <div className="space-y-6">
@@ -259,23 +249,8 @@ export default function LogMealPage() {
       </Card>
 
       {/* Lazy-Loaded Human-in-the-Loop Review Sheet */}
-      {reviewOpen ? (
-        <MealReviewSheet
-          title={title}
-          onChangeTitle={setTitle}
-          confidence={confidence}
-          isFallback={isFallback}
-          fallbackReason={fallbackReason}
-          portionMultiplier={portionMultiplier}
-          onChangePortionMultiplier={setPortionMultiplier}
-          items={items}
-          onUpdateItem={updateItem}
-          onAddItem={addBlankItem}
-          onRemoveItem={removeItem}
-          isSaving={isSaving}
-          saveError={saveError}
-          onSave={saveMeal}
-        />
+      {review.open ? (
+        <MealReviewSheet review={review} actions={reviewActions} />
       ) : null}
     </div>
   );
