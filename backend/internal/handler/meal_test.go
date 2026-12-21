@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
+	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/cache"
 	"github.com/kitalikedev/kcallift/backend/internal/repository"
 	"github.com/kitalikedev/kcallift/backend/internal/service"
 )
@@ -131,28 +132,32 @@ func TestMealsCRUDAndOwnershipAndExercisesFilter(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	logger := slog.New(slog.NewJSONHandler(&bytes.Buffer{}, nil))
 	tm := service.NewTokenManager("test-secret-key-at-least-32-chars", 15*time.Minute, time.Hour)
-	mealSvc := service.NewMealService(newMemMealRepo())
+	cacheStore := cache.NewMemoryStore()
+	mealSvc := service.NewMealService(newMemMealRepo(), cacheStore)
 	exRepo := stubExerciseRepo{items: []domain.Exercise{
 		{ID: uuid.New(), Name: "Barbell Bench Press", MuscleGroup: "chest", Equipment: "full_gym", Difficulty: "intermediate"},
 		{ID: uuid.New(), Name: "Lat Pulldown", MuscleGroup: "back", Equipment: "full_gym", Difficulty: "beginner"},
 	}}
-	workoutSvc := service.NewWorkoutService(newMemWorkoutRepo(), newMemProfileRepo(), exRepo, domain.NewRuleBasedWorkoutScorer())
+	workoutSvc := service.NewWorkoutService(newMemWorkoutRepo(), newMemProfileRepo(), exRepo, domain.NewRuleBasedWorkoutScorer(), cacheStore)
 	healthSvc := service.NewHealthService("kcallift-api", "0.1.0", time.Second, repository.NewHealthRepository(map[string]domain.HealthChecker{}))
 
-	invalidations := 0
 	r := NewRouter(RouterDeps{
 		Logger:         logger,
 		AllowedOrigins: []string{"http://localhost:3000"},
 		HealthHandler:  NewHealthHandler(healthSvc),
-		MealHandler:    NewMealHandler(mealSvc, func(string, string) { invalidations++ }),
-		WorkoutHandler: NewWorkoutHandler(workoutSvc, nil),
+		MealHandler:    NewMealHandler(mealSvc),
+		WorkoutHandler: NewWorkoutHandler(workoutSvc),
 		TokenManager:   tm,
 	})
 
-	ownerTok, _, _ := tm.IssueAccessToken(domain.User{ID: uuid.New(), Email: "owner@example.com", Role: "user", Scopes: domain.StringList(domain.StandardUserScopes())})
+	ownerID := uuid.New()
+	ownerTok, _, _ := tm.IssueAccessToken(domain.User{ID: ownerID, Email: "owner@example.com", Role: "user", Scopes: domain.StringList(domain.StandardUserScopes())})
 	otherTok, _, _ := tm.IssueAccessToken(domain.User{ID: uuid.New(), Email: "other@example.com", Role: "user", Scopes: domain.StringList(domain.StandardUserScopes())})
 	ownerHdr := map[string]string{"Authorization": "Bearer " + ownerTok}
 	otherHdr := map[string]string{"Authorization": "Bearer " + otherTok}
+
+	cacheKey := "dashboard:" + ownerID.String() + ":2026-12-20"
+	cacheStore.Set(context.Background(), cacheKey, `{"cached":true}`, time.Minute)
 
 	// Create meal with 1.5x multiplier (server recomputes totals!)
 	recCreate := doJSON(r, http.MethodPost, "/api/v1/meals", map[string]any{
@@ -172,6 +177,9 @@ func TestMealsCRUDAndOwnershipAndExercisesFilter(t *testing.T) {
 	_ = json.Unmarshal(recCreate.Body.Bytes(), &cEnv)
 	if cEnv.Data.TotalCalories != 690 || cEnv.Data.TotalProteinG != 51 {
 		t.Fatalf("expected server-computed 690 kcal / 51g P, got %+v", cEnv.Data)
+	}
+	if _, ok := cacheStore.Get(context.Background(), cacheKey); ok {
+		t.Fatalf("expected meal create to invalidate dashboard cache")
 	}
 	mealID := cEnv.Data.ID.String()
 
@@ -202,12 +210,13 @@ func TestMealsCRUDAndOwnershipAndExercisesFilter(t *testing.T) {
 		t.Fatalf("expected 1 matching meal, got %+v", lEnv)
 	}
 
-	// Owner delete succeeds
+	// Owner delete succeeds and invalidates cache
+	cacheStore.Set(context.Background(), cacheKey, `{"cached":true}`, time.Minute)
 	if rec := doJSON(r, http.MethodDelete, "/api/v1/meals/"+mealID, nil, ownerHdr); rec.Code != http.StatusOK {
 		t.Fatalf("expected 200 owner delete, got %d", rec.Code)
 	}
-	if invalidations != 2 {
-		t.Fatalf("expected 2 cache invalidations (create+delete), got %d", invalidations)
+	if _, ok := cacheStore.Get(context.Background(), cacheKey); ok {
+		t.Fatalf("expected meal delete to invalidate dashboard cache")
 	}
 
 	// Exercise library dynamic filter

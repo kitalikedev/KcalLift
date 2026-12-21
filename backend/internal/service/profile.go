@@ -51,16 +51,17 @@ type ProfileService interface {
 }
 
 type profileService struct {
-	repo repository.ProfileRepository
-	calc domain.TDEECalculator
+	repo  repository.ProfileRepository
+	calc  domain.TDEECalculator
+	cache CacheInvalidator
 }
 
-// NewProfileService constructs a ProfileService using the injected repository and TDEE strategy.
-func NewProfileService(repo repository.ProfileRepository, calc domain.TDEECalculator) ProfileService {
+// NewProfileService constructs a ProfileService using the injected repository, TDEE strategy, and cache invalidator.
+func NewProfileService(repo repository.ProfileRepository, calc domain.TDEECalculator, cacheInvalidator CacheInvalidator) ProfileService {
 	if calc == nil {
 		calc = domain.NewMifflinStJeorCalculator()
 	}
-	return &profileService{repo: repo, calc: calc}
+	return &profileService{repo: repo, calc: calc, cache: cacheInvalidator}
 }
 
 func (s *profileService) Get(ctx context.Context, userID uuid.UUID) (*domain.Profile, error) {
@@ -127,6 +128,8 @@ func (s *profileService) Update(ctx context.Context, userID uuid.UUID, in Update
 	if err := s.repo.Upsert(ctx, profile); err != nil {
 		return nil, err
 	}
+	invalidatePrefix(ctx, s.cache, dashboardCachePrefix(userID.String()))
+	invalidatePrefix(ctx, s.cache, workoutRecUserPrefix(userID.String()))
 	return profile, nil
 }
 
@@ -168,5 +171,7 @@ func (s *profileService) LogWeight(ctx context.Context, userID uuid.UUID, in Log
 	if err != nil {
 		return nil, err
 	}
+	invalidatePrefix(ctx, s.cache, dashboardCachePrefix(userID.String()))
+	invalidatePrefix(ctx, s.cache, workoutRecUserPrefix(userID.String()))
 	return &WeightLogResult{WeightLog: *savedEntry, Profile: *updatedProfile}, nil
 }

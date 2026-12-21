@@ -50,18 +50,13 @@ type DeleteMealResponse struct {
 type MealHandler struct {
 	mealService service.MealService
 	validator   *validator.Validate
-	onMutate    func(userID, date string)
 }
 
-// NewMealHandler constructs a MealHandler with an optional cache-invalidation hook.
-func NewMealHandler(
-	mealService service.MealService,
-	onMutate func(userID, date string),
-) *MealHandler {
+// NewMealHandler constructs a MealHandler.
+func NewMealHandler(mealService service.MealService) *MealHandler {
 	return &MealHandler{
 		mealService: mealService,
 		validator:   validator.New(),
-		onMutate:    onMutate,
 	}
 }
 
@@ -158,9 +153,6 @@ func (h *MealHandler) Create(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to create meal log.", nil)
 		return
 	}
-	if h.onMutate != nil {
-		h.onMutate(claims.UserID.String(), meal.LoggedDate)
-	}
 	response.OK(c, http.StatusCreated, *meal)
 }
 
@@ -209,9 +201,6 @@ func (h *MealHandler) Update(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to update meal log.", nil)
 		return
 	}
-	if h.onMutate != nil {
-		h.onMutate(claims.UserID.String(), meal.LoggedDate)
-	}
 	response.OK(c, http.StatusOK, *meal)
 }
 
@@ -247,9 +236,6 @@ func (h *MealHandler) Delete(c *gin.Context) {
 		}
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to delete meal log.", nil)
 		return
-	}
-	if h.onMutate != nil {
-		h.onMutate(claims.UserID.String(), "")
 	}
 	response.OK(c, http.StatusOK, DeleteMealResponse{Deleted: true, ID: mealID.String()})
 }

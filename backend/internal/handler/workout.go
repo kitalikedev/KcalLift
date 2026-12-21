@@ -43,18 +43,13 @@ type DeletedIDResponse struct {
 type WorkoutHandler struct {
 	workoutService service.WorkoutService
 	validator      *validator.Validate
-	onMutate       func(kind, userID string)
 }
 
-// NewWorkoutHandler constructs a WorkoutHandler with optional cache invalidation hook.
-func NewWorkoutHandler(
-	workoutService service.WorkoutService,
-	onMutate func(kind, userID string),
-) *WorkoutHandler {
+// NewWorkoutHandler constructs a WorkoutHandler.
+func NewWorkoutHandler(workoutService service.WorkoutService) *WorkoutHandler {
 	return &WorkoutHandler{
 		workoutService: workoutService,
 		validator:      validator.New(),
-		onMutate:       onMutate,
 	}
 }
 
@@ -97,7 +92,7 @@ func (h *WorkoutHandler) GetRecommendation(c *gin.Context) {
 		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
 		return
 	}
-	rec, err := h.workoutService.GetRecommendation(c.Request.Context(), claims.UserID, time.Now().UTC())
+	rec, cacheStatus, err := h.workoutService.GetRecommendation(c.Request.Context(), claims.UserID, time.Now().UTC())
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			response.Error(c, http.StatusNotFound, "NOT_FOUND", "Profile or active workout programs not found.", nil)
@@ -106,7 +101,7 @@ func (h *WorkoutHandler) GetRecommendation(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to generate recommendation.", nil)
 		return
 	}
-	response.OK(c, http.StatusOK, *rec)
+	response.OKWithCache(c, http.StatusOK, *rec, cacheStatus)
 }
 
 // ListCompletions handles GET /api/v1/workouts/completions.
@@ -145,9 +140,6 @@ func (h *WorkoutHandler) MarkComplete(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to mark session complete.", nil)
 		return
 	}
-	if h.onMutate != nil {
-		h.onMutate("dashboard", claims.UserID.String())
-	}
 	response.OK(c, http.StatusCreated, *row)
 }
 
@@ -174,9 +166,6 @@ func (h *WorkoutHandler) DeleteCompletion(c *gin.Context) {
 		}
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to delete completion.", nil)
 		return
-	}
-	if h.onMutate != nil {
-		h.onMutate("dashboard", claims.UserID.String())
 	}
 	response.OK(c, http.StatusOK, DeletedIDResponse{Deleted: true, ID: id.String()})
 }
@@ -205,9 +194,6 @@ func (h *WorkoutHandler) CreateProgram(c *gin.Context) {
 	if err := h.workoutService.CreateProgram(c.Request.Context(), &p); err != nil {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to create workout program.", nil)
 		return
-	}
-	if h.onMutate != nil {
-		h.onMutate("workouts", "")
 	}
 	response.OK(c, http.StatusCreated, p)
 }
@@ -242,9 +228,6 @@ func (h *WorkoutHandler) UpdateProgram(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to update workout program.", nil)
 		return
 	}
-	if h.onMutate != nil {
-		h.onMutate("workouts", "")
-	}
 	response.OK(c, http.StatusOK, p)
 }
 
@@ -258,9 +241,6 @@ func (h *WorkoutHandler) DeleteProgram(c *gin.Context) {
 		}
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to delete workout program.", nil)
 		return
-	}
-	if h.onMutate != nil {
-		h.onMutate("workouts", "")
 	}
 	response.OK(c, http.StatusOK, DeletedIDResponse{Deleted: true, ID: id})
 }

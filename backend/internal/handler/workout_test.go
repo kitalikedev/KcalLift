@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
+	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/cache"
 	"github.com/kitalikedev/kcallift/backend/internal/repository"
 	"github.com/kitalikedev/kcallift/backend/internal/service"
 )
@@ -130,17 +131,18 @@ func TestWorkoutsAdminRBACAndDashboardSummary(t *testing.T) {
 		Title: "Chicken Rice", TotalCalories: 640, TotalProteinG: 52, TotalCarbsG: 68, TotalFatG: 14,
 	})
 
+	cacheStore := cache.NewMemoryStore()
 	scorer := domain.NewRuleBasedWorkoutScorer()
 	insightEngine := domain.NewClosedLoopInsightEngine()
-	workoutSvc := service.NewWorkoutService(workoutRepo, profileRepo, nil, scorer)
-	dashSvc := service.NewDashboardService(profileRepo, mealRepo, workoutRepo, workoutRepo, scorer, insightEngine)
+	workoutSvc := service.NewWorkoutService(workoutRepo, profileRepo, nil, scorer, cacheStore)
+	dashSvc := service.NewDashboardService(profileRepo, mealRepo, workoutRepo, workoutRepo, scorer, insightEngine, cacheStore)
 	healthSvc := service.NewHealthService("kcallift-api", "0.1.0", time.Second, repository.NewHealthRepository(map[string]domain.HealthChecker{}))
 
 	r := NewRouter(RouterDeps{
 		Logger:           logger,
 		AllowedOrigins:   []string{"http://localhost:3000"},
 		HealthHandler:    NewHealthHandler(healthSvc),
-		WorkoutHandler:   NewWorkoutHandler(workoutSvc, nil),
+		WorkoutHandler:   NewWorkoutHandler(workoutSvc),
 		DashboardHandler: NewDashboardHandler(dashSvc),
 		TokenManager:     tm,
 	})
@@ -175,11 +177,23 @@ func TestWorkoutsAdminRBACAndDashboardSummary(t *testing.T) {
 		t.Fatalf("expected 200 for admin program delete, got %d", rec.Code)
 	}
 
-	// Recommendations & completion lifecycle
+	// Recommendations cache MISS -> HIT, then completion invalidates cache
 	recRec := doJSON(r, http.MethodGet, "/api/v1/workouts/recommendations", nil, userHdr)
 	if recRec.Code != http.StatusOK {
 		t.Fatalf("expected 200 recommendation, got %d", recRec.Code)
 	}
+	var recEnv1 response.Envelope[domain.WorkoutRecommendation]
+	_ = json.Unmarshal(recRec.Body.Bytes(), &recEnv1)
+	if recEnv1.Meta.Cache != service.CacheMiss {
+		t.Fatalf("expected recommendation cache MISS, got %q", recEnv1.Meta.Cache)
+	}
+	recRec2 := doJSON(r, http.MethodGet, "/api/v1/workouts/recommendations", nil, userHdr)
+	var recEnv2 response.Envelope[domain.WorkoutRecommendation]
+	_ = json.Unmarshal(recRec2.Body.Bytes(), &recEnv2)
+	if recEnv2.Meta.Cache != service.CacheHit {
+		t.Fatalf("expected recommendation cache HIT, got %q", recEnv2.Meta.Cache)
+	}
+
 	recComp := doJSON(r, http.MethodPost, "/api/v1/workouts/completions", map[string]any{
 		"program_id": "prog-ul-4d", "session_day_index": 1, "week_start_date": "2026-12-21",
 	}, userHdr)
@@ -189,19 +203,31 @@ func TestWorkoutsAdminRBACAndDashboardSummary(t *testing.T) {
 	var compEnv response.Envelope[domain.WorkoutCompletion]
 	_ = json.Unmarshal(recComp.Body.Bytes(), &compEnv)
 
-	// Closed-Loop Dashboard Summary (2026-12-21 is Monday -> Day 1 Upper Body A completed!)
+	// Closed-Loop Dashboard Summary (2026-12-21 is Monday -> Day 1 Upper Body A completed!): MISS -> HIT
 	recDash := doJSON(r, http.MethodGet, "/api/v1/dashboard/summary?date=2026-12-21", nil, userHdr)
 	if recDash.Code != http.StatusOK {
 		t.Fatalf("expected 200 dashboard summary, got %d body=%s", recDash.Code, recDash.Body.String())
 	}
 	var dashEnv response.Envelope[domain.DashboardSummary]
 	_ = json.Unmarshal(recDash.Body.Bytes(), &dashEnv)
-	if dashEnv.Data.ConsumedCalories != 640 || !dashEnv.Data.TrainingContext.CompletedToday || len(dashEnv.Data.SevenDayTrend) != 7 {
-		t.Fatalf("unexpected dashboard summary: %+v", dashEnv.Data)
+	if dashEnv.Meta.Cache != service.CacheMiss || dashEnv.Data.ConsumedCalories != 640 || !dashEnv.Data.TrainingContext.CompletedToday || len(dashEnv.Data.SevenDayTrend) != 7 {
+		t.Fatalf("unexpected dashboard summary: %+v meta=%+v", dashEnv.Data, dashEnv.Meta)
+	}
+	recDash2 := doJSON(r, http.MethodGet, "/api/v1/dashboard/summary?date=2026-12-21", nil, userHdr)
+	var dashEnv2 response.Envelope[domain.DashboardSummary]
+	_ = json.Unmarshal(recDash2.Body.Bytes(), &dashEnv2)
+	if dashEnv2.Meta.Cache != service.CacheHit {
+		t.Fatalf("expected dashboard summary cache HIT, got %q", dashEnv2.Meta.Cache)
 	}
 
-	// Delete completion
+	// Delete completion invalidates dashboard cache -> next read is MISS with CompletedToday=false
 	if rec := doJSON(r, http.MethodDelete, "/api/v1/workouts/completions/"+compEnv.Data.ID.String(), nil, userHdr); rec.Code != http.StatusOK {
 		t.Fatalf("expected 200 delete completion, got %d", rec.Code)
+	}
+	recDash3 := doJSON(r, http.MethodGet, "/api/v1/dashboard/summary?date=2026-12-21", nil, userHdr)
+	var dashEnv3 response.Envelope[domain.DashboardSummary]
+	_ = json.Unmarshal(recDash3.Body.Bytes(), &dashEnv3)
+	if dashEnv3.Meta.Cache != service.CacheMiss || dashEnv3.Data.TrainingContext.CompletedToday {
+		t.Fatalf("expected cache MISS and CompletedToday=false after delete, got meta=%+v ctx=%+v", dashEnv3.Meta, dashEnv3.Data.TrainingContext)
 	}
 }

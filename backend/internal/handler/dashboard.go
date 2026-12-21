@@ -40,7 +40,7 @@ func (h *DashboardHandler) Summary(c *gin.Context) {
 	if dateISO == "" {
 		dateISO = time.Now().UTC().Format("2006-01-02")
 	}
-	summary, err := h.dashboardService.GetSummary(c.Request.Context(), claims.UserID, dateISO)
+	summary, cacheStatus, err := h.dashboardService.GetSummary(c.Request.Context(), claims.UserID, dateISO)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			response.Error(c, http.StatusNotFound, "PROFILE_NOT_FOUND", "Complete onboarding to view dashboard summary.", nil)
@@ -49,5 +49,5 @@ func (h *DashboardHandler) Summary(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to load dashboard summary.", nil)
 		return
 	}
-	response.OK(c, http.StatusOK, *summary)
+	response.OKWithCache(c, http.StatusOK, *summary, cacheStatus)
 }

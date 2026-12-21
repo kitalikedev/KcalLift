@@ -32,7 +32,7 @@ type DashboardWorkoutReader interface {
 
 // DashboardService aggregates daily nutrition totals, 7-day trend, and Closed-Loop Daily Insight.
 type DashboardService interface {
-	GetSummary(ctx context.Context, userID uuid.UUID, dateISO string) (*domain.DashboardSummary, error)
+	GetSummary(ctx context.Context, userID uuid.UUID, dateISO string) (*domain.DashboardSummary, string, error)
 }
 
 type dashboardService struct {
@@ -42,6 +42,7 @@ type dashboardService struct {
 	foodRefRepo   FoodReferenceReader
 	scorer        domain.WorkoutScorer
 	insightEngine domain.DailyInsightEngine
+	cache         CacheStore
 }
 
 // NewDashboardService creates a DashboardService with narrow read-only repository dependencies.
@@ -52,6 +53,7 @@ func NewDashboardService(
 	foodRefRepo FoodReferenceReader,
 	scorer domain.WorkoutScorer,
 	insightEngine domain.DailyInsightEngine,
+	cacheStore CacheStore,
 ) DashboardService {
 	if scorer == nil {
 		scorer = domain.NewRuleBasedWorkoutScorer()
@@ -66,25 +68,31 @@ func NewDashboardService(
 		foodRefRepo:   foodRefRepo,
 		scorer:        scorer,
 		insightEngine: insightEngine,
+		cache:         cacheStore,
 	}
 }
 
-func (s *dashboardService) GetSummary(ctx context.Context, userID uuid.UUID, dateISO string) (*domain.DashboardSummary, error) {
+func (s *dashboardService) GetSummary(ctx context.Context, userID uuid.UUID, dateISO string) (*domain.DashboardSummary, string, error) {
 	refDate, err := time.Parse("2006-01-02", dateISO)
 	if err != nil {
 		refDate = time.Now().UTC()
 		dateISO = refDate.Format("2006-01-02")
 	}
 
+	cacheKey := dashboardCachePrefix(userID.String()) + dateISO
+	if cached, ok := cacheGetJSON[domain.DashboardSummary](ctx, s.cache, cacheKey); ok {
+		return cached, CacheHit, nil
+	}
+
 	profile, err := s.profileRepo.GetByUserID(ctx, userID)
 	if err != nil {
-		return nil, err
+		return nil, CacheMiss, err
 	}
 
 	startDate := refDate.AddDate(0, 0, -6).Format("2006-01-02")
 	meals, err := s.mealRepo.ListByDateRange(ctx, userID, startDate, dateISO)
 	if err != nil {
-		return nil, err
+		return nil, CacheMiss, err
 	}
 
 	dailyCalories := make(map[string]int, 7)
@@ -141,7 +149,7 @@ func (s *dashboardService) GetSummary(ctx context.Context, userID uuid.UUID, dat
 	remainingP := float64(profile.TargetProteinG) - consumedP
 	insight := s.insightEngine.Generate(trainingCtx, remainingCal, remainingP, foods)
 
-	return &domain.DashboardSummary{
+	summary := &domain.DashboardSummary{
 		Date:              dateISO,
 		TargetCalories:    profile.TargetCalories,
 		ConsumedCalories:  consumedCal,
@@ -155,7 +163,9 @@ func (s *dashboardService) GetSummary(ctx context.Context, userID uuid.UUID, dat
 		SevenDayTrend:     trend,
 		TrainingContext:   trainingCtx,
 		DailyInsight:      insight,
-	}, nil
+	}
+	cacheSetJSON(ctx, s.cache, cacheKey, summary, 5*time.Minute)
+	return summary, CacheMiss, nil
 }
 
 func fmtSessionTitle(p domain.WorkoutProgram, dayIdx int) string {
