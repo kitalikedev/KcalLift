@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAsyncResource } from "@/hooks/useAsyncResource";
 import { notifyProfileUpdated } from "@/hooks/useProfileTargets";
 import { showToast } from "@/hooks/useToast";
 import { formatIsoDate } from "@/lib/date";
@@ -12,8 +13,6 @@ import type { UserProfile, WeightLog } from "@/types/api";
 
 export function useProfile() {
   const router = useRouter();
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [weights, setWeights] = useState<WeightLog[]>([]);
   const [weightKg, setWeightKg] = useState<number>(74.5);
   const [weightNote, setWeightNote] = useState("");
   const pendingDeltaRef = useRef<{
@@ -21,10 +20,8 @@ export function useProfile() {
     prevCalories: number;
   } | null>(null);
 
-  const [isLoading, setIsLoading] = useState(true);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isLoggingWeight, setIsLoggingWeight] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [targetDelta, setTargetDelta] = useState<{
     prevTdee: number;
@@ -32,55 +29,56 @@ export function useProfile() {
     prevCalories: number;
     nextCalories: number;
   } | null>(null);
-  const [refreshTick, setRefreshTick] = useState(0);
 
-  const reload = useCallback(() => {
-    setRefreshTick((t) => t + 1);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      setIsLoading(true);
-      setError(null);
+  const {
+    data,
+    setData,
+    isInitialLoading,
+    error,
+    setError,
+    reload,
+  } = useAsyncResource<{ profile: UserProfile | null; weights: WeightLog[] }>(
+    async () => {
       const [profRes, weightRes] = await Promise.all([
         kcalliftApi.profile.get(),
         kcalliftApi.profile.listWeights(),
       ]);
-      if (cancelled) return;
       if (profRes.error) {
-        setError(profRes.error.message);
-      } else if (weightRes.error) {
-        setError(weightRes.error.message);
-      } else {
-        setProfile(profRes.data);
-        setWeightKg(profRes.data.current_weight_kg);
-        setWeights(weightRes.data);
-        if (pendingDeltaRef.current) {
-          setTargetDelta({
-            prevTdee: pendingDeltaRef.current.prevTdee,
-            nextTdee: profRes.data.tdee,
-            prevCalories: pendingDeltaRef.current.prevCalories,
-            nextCalories: profRes.data.target_calories,
-          });
-          pendingDeltaRef.current = null;
-        }
+        pendingDeltaRef.current = null;
+        return { error: profRes.error.message };
       }
-      setIsLoading(false);
-    }
+      if (weightRes.error) {
+        pendingDeltaRef.current = null;
+        return { error: weightRes.error.message };
+      }
+      setWeightKg(profRes.data.current_weight_kg);
+      if (pendingDeltaRef.current) {
+        setTargetDelta({
+          prevTdee: pendingDeltaRef.current.prevTdee,
+          nextTdee: profRes.data.tdee,
+          prevCalories: pendingDeltaRef.current.prevCalories,
+          nextCalories: profRes.data.target_calories,
+        });
+        pendingDeltaRef.current = null;
+      }
+      return { data: { profile: profRes.data, weights: weightRes.data } };
+    },
+    { profile: null, weights: [] },
+    [],
+  );
 
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [refreshTick]);
+  const { profile, weights } = data;
 
   const updateField = useCallback(
     <K extends keyof UserProfile>(key: K, value: UserProfile[K]) => {
-      setProfile((prev) => (prev ? { ...prev, [key]: value } : prev));
+      setData((prev) =>
+        prev.profile
+          ? { ...prev, profile: { ...prev.profile, [key]: value } }
+          : prev,
+      );
       setStatusMessage(null);
     },
-    [],
+    [setData],
   );
 
   const saveProfile = useCallback(async () => {
@@ -115,7 +113,7 @@ export function useProfile() {
         setError(res.error.message);
         return;
       }
-      setProfile(res.data);
+      setData((prev) => ({ ...prev, profile: res.data }));
       setTargetDelta({
         prevTdee,
         nextTdee: res.data.tdee,
@@ -132,7 +130,7 @@ export function useProfile() {
     } finally {
       setIsSavingProfile(false);
     }
-  }, [profile]);
+  }, [profile, setData, setError]);
 
   const logWeight = useCallback(async () => {
     setError(null);
@@ -174,7 +172,7 @@ export function useProfile() {
     } finally {
       setIsLoggingWeight(false);
     }
-  }, [profile?.target_calories, profile?.tdee, reload, weightKg, weightNote]);
+  }, [profile?.target_calories, profile?.tdee, reload, setError, weightKg, weightNote]);
 
   const logout = useCallback(async () => {
     await kcalliftApi.auth.logout();
@@ -188,7 +186,7 @@ export function useProfile() {
     setWeightKg,
     weightNote,
     setWeightNote,
-    isLoading,
+    isLoading: isInitialLoading,
     isSavingProfile,
     isLoggingWeight,
     error,

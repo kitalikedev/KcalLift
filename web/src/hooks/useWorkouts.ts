@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
+import { useAsyncResource, useFilterState } from "@/hooks/useAsyncResource";
 import { showToast } from "@/hooks/useToast";
 import type { ExerciseFilterInput } from "@/lib/validators";
 import { kcalliftApi } from "@/services/api";
@@ -16,69 +17,33 @@ const DEFAULT_EXERCISE_FILTERS: ExerciseFilterInput = {
 export function useWorkouts() {
   const [activeTab, setActiveTab] = useState<"split" | "library">("split");
   const [selectedDay, setSelectedDay] = useState<number>(1);
-  const [recommendation, setRecommendation] =
-    useState<WorkoutRecommendation | null>(null);
-  const [exercises, setExercises] = useState<Exercise[]>([]);
-  const [filters, setFilters] = useState<ExerciseFilterInput>(
-    DEFAULT_EXERCISE_FILTERS,
-  );
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const { filters, updateFilter, clearFilters } =
+    useFilterState<ExerciseFilterInput>(DEFAULT_EXERCISE_FILTERS);
   const [isToggling, setIsToggling] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [refreshTick, setRefreshTick] = useState(0);
-  const hasLoadedRef = useRef(false);
 
-  const reload = useCallback(() => {
-    setRefreshTick((t) => t + 1);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      if (hasLoadedRef.current) {
-        setIsRefreshing(true);
-      } else {
-        setIsInitialLoading(true);
-      }
-      setError(null);
+  const {
+    data,
+    isInitialLoading,
+    isRefreshing,
+    error,
+    setError,
+    reload,
+  } = useAsyncResource<{
+    recommendation: WorkoutRecommendation | null;
+    exercises: Exercise[];
+  }>(
+    async () => {
       const [recRes, exRes] = await Promise.all([
         kcalliftApi.workouts.getRecommendation(),
         kcalliftApi.workouts.listExercises(filters),
       ]);
-      if (cancelled) return;
-      if (recRes.error) {
-        setError(recRes.error.message);
-      } else if (exRes.error) {
-        setError(exRes.error.message);
-      } else {
-        hasLoadedRef.current = true;
-        setRecommendation(recRes.data);
-        setExercises(exRes.data);
-      }
-      setIsInitialLoading(false);
-      setIsRefreshing(false);
-    }
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [filters, refreshTick]);
-
-  const updateFilter = useCallback(
-    <K extends keyof ExerciseFilterInput>(
-      key: K,
-      value: ExerciseFilterInput[K],
-    ) => {
-      setFilters((prev) => ({ ...prev, [key]: value }));
+      if (recRes.error) return { error: recRes.error.message };
+      if (exRes.error) return { error: exRes.error.message };
+      return { data: { recommendation: recRes.data, exercises: exRes.data } };
     },
-    [],
+    { recommendation: null, exercises: [] },
+    [filters],
   );
-
-  const clearFilters = useCallback(() => {
-    setFilters(DEFAULT_EXERCISE_FILTERS);
-  }, []);
 
   const toggleCompletion = useCallback(
     async (programId: string, dayIndex: number) => {
@@ -103,7 +68,7 @@ export function useWorkouts() {
         setIsToggling(false);
       }
     },
-    [reload],
+    [reload, setError],
   );
 
   const hasActiveFilters =
@@ -117,8 +82,8 @@ export function useWorkouts() {
     setActiveTab,
     selectedDay,
     setSelectedDay,
-    recommendation,
-    exercises,
+    recommendation: data.recommendation,
+    exercises: data.exercises,
     filters,
     hasActiveFilters,
     isInitialLoading,

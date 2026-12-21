@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Camera, Dumbbell, Flame, SlidersHorizontal } from "lucide-react";
 import { Badge, Slider } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { formatNumber } from "@/lib/format";
 
 type WorkflowStep = {
   id: "tdee" | "logger" | "sync";
@@ -227,7 +228,7 @@ export function WorkflowShowcase() {
                   <div>
                     <p className="text-text-muted">Calories</p>
                     <p className="mt-0.5 text-base font-bold text-accent">
-                      {previewCalories}
+                      {formatNumber(previewCalories)}
                     </p>
                   </div>
                   <div>

@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { setDemoModeEnabled } from "@/hooks/useDemoMode";
+import { setDemoModeEnabled } from "@/lib/demo-mode";
 import {
   loginSchema,
   signupSchema,

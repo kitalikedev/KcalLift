@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useReducer, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useDemoMode } from "@/hooks/useDemoMode";
 import { showToast } from "@/hooks/useToast";
@@ -16,7 +16,7 @@ import {
   type MealItemInput,
 } from "@/lib/validators";
 import { kcalliftApi } from "@/services/api";
-import type { AiConfidence, AnalyzeMealResult, MealType } from "@/types/api";
+import type { AiConfidence, MealType } from "@/types/api";
 
 export type EditableMealItem = Omit<MealItemInput, "sort_order"> & {
   tempId: string;
@@ -57,243 +57,43 @@ export type MealReviewActions = {
   save: () => Promise<void>;
 };
 
-type MealLoggerState = {
-  capture: MealCaptureState;
-  review: MealReviewState;
+const INITIAL_CAPTURE: MealCaptureState = {
+  mealType: "lunch",
+  note: "",
+  compressedPhoto: null,
+  photoError: null,
+  isCompressing: false,
+  isAnalyzing: false,
+  analyzeError: null,
 };
 
-type MealLoggerAction =
-  | { type: "SET_MEAL_TYPE"; mealType: MealType }
-  | { type: "SET_NOTE"; note: string }
-  | { type: "COMPRESS_START" }
-  | { type: "COMPRESS_SUCCESS"; photo: CompressedImageResult }
-  | { type: "COMPRESS_ERROR"; error: string }
-  | { type: "CLEAR_PHOTO" }
-  | { type: "ANALYZE_START" }
-  | { type: "ANALYZE_ERROR"; error: string }
-  | { type: "ANALYZE_CANCEL" }
-  | { type: "ANALYZE_SUCCESS"; estimate: AnalyzeMealResult; timestamp: number }
-  | { type: "OPEN_MANUAL_REVIEW"; timestamp: number }
-  | { type: "SET_TITLE"; title: string }
-  | { type: "SET_PORTION_MULTIPLIER"; multiplier: number }
-  | {
-      type: "UPDATE_ITEM";
-      tempId: string;
-      patch: Partial<EditableMealItem>;
-    }
-  | { type: "ADD_ITEM"; timestamp: number }
-  | { type: "REMOVE_ITEM"; tempId: string }
-  | { type: "SAVE_START" }
-  | { type: "SAVE_ERROR"; error: string }
-  | { type: "SAVE_END" };
-
-const INITIAL_STATE: MealLoggerState = {
-  capture: {
-    mealType: "lunch",
-    note: "",
-    compressedPhoto: null,
-    photoError: null,
-    isCompressing: false,
-    isAnalyzing: false,
-    analyzeError: null,
-  },
-  review: {
-    open: false,
-    title: "",
-    confidence: "high",
-    isFallback: false,
-    fallbackReason: null,
-    portionMultiplier: 1,
-    items: [],
-    isSaving: false,
-    saveError: null,
-  },
+const INITIAL_REVIEW: MealReviewState = {
+  open: false,
+  title: "",
+  confidence: "high",
+  isFallback: false,
+  fallbackReason: null,
+  portionMultiplier: 1,
+  items: [],
+  isSaving: false,
+  saveError: null,
 };
-
-function mealLoggerReducer(
-  state: MealLoggerState,
-  action: MealLoggerAction,
-): MealLoggerState {
-  switch (action.type) {
-    case "SET_MEAL_TYPE":
-      return { ...state, capture: { ...state.capture, mealType: action.mealType } };
-    case "SET_NOTE":
-      return { ...state, capture: { ...state.capture, note: action.note } };
-    case "COMPRESS_START":
-      return {
-        ...state,
-        capture: { ...state.capture, isCompressing: true, photoError: null },
-      };
-    case "COMPRESS_SUCCESS":
-      return {
-        ...state,
-        capture: {
-          ...state.capture,
-          isCompressing: false,
-          compressedPhoto: action.photo,
-          photoError: null,
-        },
-      };
-    case "COMPRESS_ERROR":
-      return {
-        ...state,
-        capture: {
-          ...state.capture,
-          isCompressing: false,
-          photoError: action.error,
-        },
-      };
-    case "CLEAR_PHOTO":
-      return {
-        ...state,
-        capture: {
-          ...state.capture,
-          compressedPhoto: null,
-          photoError: null,
-        },
-      };
-    case "ANALYZE_START":
-      return {
-        ...state,
-        capture: { ...state.capture, isAnalyzing: true, analyzeError: null },
-        review: { ...state.review, saveError: null },
-      };
-    case "ANALYZE_ERROR":
-      return {
-        ...state,
-        capture: {
-          ...state.capture,
-          isAnalyzing: false,
-          analyzeError: action.error,
-        },
-      };
-    case "ANALYZE_CANCEL":
-      return {
-        ...state,
-        capture: { ...state.capture, isAnalyzing: false },
-      };
-    case "ANALYZE_SUCCESS":
-      return {
-        capture: { ...state.capture, isAnalyzing: false, analyzeError: null },
-        review: {
-          open: true,
-          title: action.estimate.suggested_title,
-          confidence: action.estimate.confidence,
-          isFallback: action.estimate.is_fallback,
-          fallbackReason: action.estimate.fallback_reason,
-          portionMultiplier: 1,
-          items: action.estimate.items.map((it, idx) => ({
-            tempId: `item-${action.timestamp}-${idx}`,
-            food_ref_id: it.food_ref_id,
-            name: it.name,
-            portion_text: it.portion_text,
-            calories: it.calories,
-            protein_g: it.protein_g,
-            carbs_g: it.carbs_g,
-            fat_g: it.fat_g,
-          })),
-          isSaving: false,
-          saveError: null,
-        },
-      };
-    case "OPEN_MANUAL_REVIEW": {
-      const trimmedNote = state.capture.note.trim();
-      return {
-        capture: { ...state.capture, isAnalyzing: false, analyzeError: null },
-        review: {
-          open: true,
-          title: trimmedNote || "Custom Meal",
-          confidence: "high",
-          isFallback: false,
-          fallbackReason: null,
-          portionMultiplier: 1,
-          items: [
-            {
-              tempId: `manual-${action.timestamp}`,
-              food_ref_id: null,
-              name: trimmedNote || "Custom Food Item",
-              portion_text: "1 serving",
-              calories: 320,
-              protein_g: 25,
-              carbs_g: 30,
-              fat_g: 10,
-            },
-          ],
-          isSaving: false,
-          saveError: null,
-        },
-      };
-    }
-    case "SET_TITLE":
-      return { ...state, review: { ...state.review, title: action.title } };
-    case "SET_PORTION_MULTIPLIER":
-      return {
-        ...state,
-        review: { ...state.review, portionMultiplier: action.multiplier },
-      };
-    case "UPDATE_ITEM":
-      return {
-        ...state,
-        review: {
-          ...state.review,
-          items: state.review.items.map((it) =>
-            it.tempId === action.tempId ? { ...it, ...action.patch } : it,
-          ),
-        },
-      };
-    case "ADD_ITEM":
-      return {
-        ...state,
-        review: {
-          ...state.review,
-          items: [
-            ...state.review.items,
-            {
-              tempId: `added-${action.timestamp}`,
-              food_ref_id: null,
-              name: "Additional Item",
-              portion_text: "100g",
-              calories: 150,
-              protein_g: 12,
-              carbs_g: 15,
-              fat_g: 4,
-            },
-          ],
-        },
-      };
-    case "REMOVE_ITEM":
-      return {
-        ...state,
-        review: {
-          ...state.review,
-          items: state.review.items.filter((it) => it.tempId !== action.tempId),
-        },
-      };
-    case "SAVE_START":
-      return {
-        ...state,
-        review: { ...state.review, isSaving: true, saveError: null },
-      };
-    case "SAVE_ERROR":
-      return {
-        ...state,
-        review: { ...state.review, isSaving: false, saveError: action.error },
-      };
-    case "SAVE_END":
-      return {
-        ...state,
-        review: { ...state.review, isSaving: false },
-      };
-  }
-}
 
 export function useMealLogger() {
   const router = useRouter();
   const { demoMode } = useDemoMode();
   const analyzeSeqRef = useRef(0);
+  const itemSeqRef = useRef(0);
   const photoUrlRef = useRef<string | null>(null);
-  const [state, dispatch] = useReducer(mealLoggerReducer, INITIAL_STATE);
-  const { capture, review } = state;
+  const analyzedImageKeyRef = useRef<string | null>(null);
+
+  const [capture, setCapture] = useState<MealCaptureState>(INITIAL_CAPTURE);
+  const [review, setReview] = useState<MealReviewState>(INITIAL_REVIEW);
+
+  const nextTempId = useCallback((prefix: string) => {
+    itemSeqRef.current += 1;
+    return `${prefix}-${itemSeqRef.current}`;
+  }, []);
 
   const revokeCurrentPhotoUrl = useCallback(() => {
     if (photoUrlRef.current?.startsWith("blob:")) {
@@ -302,17 +102,20 @@ export function useMealLogger() {
     photoUrlRef.current = null;
   }, []);
 
+  useEffect(() => revokeCurrentPhotoUrl, [revokeCurrentPhotoUrl]);
+
   const setMealType = useCallback((mealType: MealType) => {
-    dispatch({ type: "SET_MEAL_TYPE", mealType });
+    setCapture((prev) => ({ ...prev, mealType }));
   }, []);
 
   const setNote = useCallback((note: string) => {
-    dispatch({ type: "SET_NOTE", note });
+    setCapture((prev) => ({ ...prev, note }));
   }, []);
 
   const clearPhoto = useCallback(() => {
     revokeCurrentPhotoUrl();
-    dispatch({ type: "CLEAR_PHOTO" });
+    analyzedImageKeyRef.current = null;
+    setCapture((prev) => ({ ...prev, compressedPhoto: null, photoError: null }));
   }, [revokeCurrentPhotoUrl]);
 
   const handlePhotoSelect = useCallback(
@@ -321,17 +124,24 @@ export function useMealLogger() {
         clearPhoto();
         return;
       }
-      dispatch({ type: "COMPRESS_START" });
+      setCapture((prev) => ({ ...prev, isCompressing: true, photoError: null }));
       try {
         const result = await compressImageToWebP(file);
         revokeCurrentPhotoUrl();
         photoUrlRef.current = result.previewUrl;
-        dispatch({ type: "COMPRESS_SUCCESS", photo: result });
+        analyzedImageKeyRef.current = null;
+        setCapture((prev) => ({
+          ...prev,
+          isCompressing: false,
+          compressedPhoto: result,
+          photoError: null,
+        }));
       } catch (err) {
-        dispatch({
-          type: "COMPRESS_ERROR",
-          error: err instanceof Error ? err.message : "Failed to process image.",
-        });
+        setCapture((prev) => ({
+          ...prev,
+          isCompressing: false,
+          photoError: err instanceof Error ? err.message : "Failed to process image.",
+        }));
       }
     },
     [clearPhoto, revokeCurrentPhotoUrl],
@@ -344,16 +154,18 @@ export function useMealLogger() {
         hasImage: Boolean(capture.compressedPhoto),
       });
       if (!parsed.success) {
-        dispatch({
-          type: "ANALYZE_ERROR",
-          error:
+        setCapture((prev) => ({
+          ...prev,
+          analyzeError:
             parsed.error.issues[0]?.message ?? "Provide a photo or meal note.",
-        });
+        }));
         return;
       }
 
       const seq = ++analyzeSeqRef.current;
-      dispatch({ type: "ANALYZE_START" });
+      setCapture((prev) => ({ ...prev, isAnalyzing: true, analyzeError: null }));
+      setReview((prev) => ({ ...prev, saveError: null }));
+
       const res = await kcalliftApi.meals.analyzeMeal({
         note: parsed.data.note,
         hasImage: parsed.data.hasImage,
@@ -361,62 +173,75 @@ export function useMealLogger() {
         forceDemoFallback: options?.forceFallback ?? demoMode,
       });
 
-      if (analyzeSeqRef.current !== seq) {
-        return;
-      }
+      if (analyzeSeqRef.current !== seq) return;
       if (res.error) {
-        dispatch({ type: "ANALYZE_ERROR", error: res.error.message });
+        setCapture((prev) => ({
+          ...prev,
+          isAnalyzing: false,
+          analyzeError: res.error.message,
+        }));
         return;
       }
-      dispatch({
-        type: "ANALYZE_SUCCESS",
-        estimate: res.data,
-        timestamp: Date.now(),
+
+      analyzedImageKeyRef.current = res.data.image_key ?? null;
+      setCapture((prev) => ({ ...prev, isAnalyzing: false, analyzeError: null }));
+      setReview({
+        open: true,
+        title: res.data.suggested_title,
+        confidence: res.data.confidence,
+        isFallback: res.data.is_fallback,
+        fallbackReason: res.data.fallback_reason,
+        portionMultiplier: 1,
+        items: res.data.items.map((it) => ({
+          tempId: nextTempId("item"),
+          food_ref_id: it.food_ref_id,
+          name: it.name,
+          portion_text: it.portion_text,
+          calories: it.calories,
+          protein_g: it.protein_g,
+          carbs_g: it.carbs_g,
+          fat_g: it.fat_g,
+        })),
+        isSaving: false,
+        saveError: null,
       });
     },
-    [capture.compressedPhoto, capture.note, demoMode],
+    [capture.compressedPhoto, capture.note, demoMode, nextTempId],
   );
 
   const cancelAnalyze = useCallback(() => {
     analyzeSeqRef.current += 1;
-    dispatch({ type: "ANALYZE_CANCEL" });
+    setCapture((prev) => ({ ...prev, isAnalyzing: false }));
   }, []);
 
   const enterManualMode = useCallback(() => {
     analyzeSeqRef.current += 1;
-    dispatch({ type: "OPEN_MANUAL_REVIEW", timestamp: Date.now() });
-  }, []);
-
-  const setTitle = useCallback((title: string) => {
-    dispatch({ type: "SET_TITLE", title });
-  }, []);
-
-  const setPortionMultiplier = useCallback((multiplier: number) => {
-    dispatch({ type: "SET_PORTION_MULTIPLIER", multiplier });
-  }, []);
-
-  const updateItem = useCallback(
-    <K extends keyof EditableMealItem>(
-      tempId: string,
-      key: K,
-      value: EditableMealItem[K],
-    ) => {
-      dispatch({
-        type: "UPDATE_ITEM",
-        tempId,
-        patch: { [key]: value } as Partial<EditableMealItem>,
-      });
-    },
-    [],
-  );
-
-  const addItem = useCallback(() => {
-    dispatch({ type: "ADD_ITEM", timestamp: Date.now() });
-  }, []);
-
-  const removeItem = useCallback((tempId: string) => {
-    dispatch({ type: "REMOVE_ITEM", tempId });
-  }, []);
+    analyzedImageKeyRef.current = null;
+    const trimmedNote = capture.note.trim();
+    setCapture((prev) => ({ ...prev, isAnalyzing: false, analyzeError: null }));
+    setReview({
+      open: true,
+      title: trimmedNote || "Custom Meal",
+      confidence: "high",
+      isFallback: false,
+      fallbackReason: null,
+      portionMultiplier: 1,
+      items: [
+        {
+          tempId: nextTempId("manual"),
+          food_ref_id: null,
+          name: trimmedNote || "Custom Food Item",
+          portion_text: "1 serving",
+          calories: 320,
+          protein_g: 25,
+          carbs_g: 30,
+          fat_g: 10,
+        },
+      ],
+      isSaving: false,
+      saveError: null,
+    });
+  }, [capture.note, nextTempId]);
 
   const saveMeal = useCallback(async () => {
     const source =
@@ -434,7 +259,8 @@ export function useMealLogger() {
       title: review.title,
       source,
       raw_note: capture.note,
-      image_url: capture.compressedPhoto ? capture.compressedPhoto.previewUrl : null,
+      image_url: capture.compressedPhoto?.previewUrl ?? null,
+      image_key: analyzedImageKeyRef.current,
       ai_confidence: review.confidence,
       portion_multiplier: review.portionMultiplier,
       items: review.items.map((it, idx) => ({
@@ -450,19 +276,19 @@ export function useMealLogger() {
     });
 
     if (!parsed.success) {
-      dispatch({
-        type: "SAVE_ERROR",
-        error:
+      setReview((prev) => ({
+        ...prev,
+        saveError:
           parsed.error.issues[0]?.message ?? "Check meal fields before saving.",
-      });
+      }));
       return;
     }
 
-    dispatch({ type: "SAVE_START" });
+    setReview((prev) => ({ ...prev, isSaving: true, saveError: null }));
     try {
       const res = await kcalliftApi.meals.create(parsed.data);
       if (res.error) {
-        dispatch({ type: "SAVE_ERROR", error: res.error.message });
+        setReview((prev) => ({ ...prev, saveError: res.error.message }));
         return;
       }
       showToast({
@@ -472,20 +298,47 @@ export function useMealLogger() {
       });
       router.push("/dashboard");
     } finally {
-      dispatch({ type: "SAVE_END" });
+      setReview((prev) => ({ ...prev, isSaving: false }));
     }
   }, [capture, review, router]);
 
   const reviewActions = useMemo<MealReviewActions>(
     () => ({
-      setTitle,
-      setPortionMultiplier,
-      updateItem,
-      addItem,
-      removeItem,
+      setTitle: (title) => setReview((prev) => ({ ...prev, title })),
+      setPortionMultiplier: (portionMultiplier) =>
+        setReview((prev) => ({ ...prev, portionMultiplier })),
+      updateItem: (tempId, key, value) =>
+        setReview((prev) => ({
+          ...prev,
+          items: prev.items.map((it) =>
+            it.tempId === tempId ? { ...it, [key]: value } : it,
+          ),
+        })),
+      addItem: () =>
+        setReview((prev) => ({
+          ...prev,
+          items: [
+            ...prev.items,
+            {
+              tempId: nextTempId("added"),
+              food_ref_id: null,
+              name: "Additional Item",
+              portion_text: "100g",
+              calories: 150,
+              protein_g: 12,
+              carbs_g: 15,
+              fat_g: 4,
+            },
+          ],
+        })),
+      removeItem: (tempId) =>
+        setReview((prev) => ({
+          ...prev,
+          items: prev.items.filter((it) => it.tempId !== tempId),
+        })),
       save: saveMeal,
     }),
-    [addItem, removeItem, saveMeal, setPortionMultiplier, setTitle, updateItem],
+    [nextTempId, saveMeal],
   );
 
   return {

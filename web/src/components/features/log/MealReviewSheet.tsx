@@ -2,6 +2,7 @@
 
 import { AlertTriangle, Plus, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Input, Slider } from "@/components/ui";
+import { formatNumber } from "@/lib/format";
 import type {
   MealReviewActions,
   MealReviewState,
@@ -106,10 +107,11 @@ export function MealReviewSheet({ review, actions }: MealReviewSheetProps) {
 
         {portionMultiplier !== 1 ? (
           <p className="font-mono text-[11px] text-text-secondary tabular-nums">
-            1.00x baseline: <span className="text-text-primary">{baseCalories} kcal</span>{" "}
+            1.00x baseline:{" "}
+            <span className="text-text-primary">{formatNumber(baseCalories)} kcal</span>{" "}
             &rarr;{" "}
             <span className="font-semibold text-accent">
-              {portionMultiplier.toFixed(2)}x: {totalCalories} kcal
+              {portionMultiplier.toFixed(2)}x: {formatNumber(totalCalories)} kcal
             </span>
           </p>
         ) : null}
@@ -118,7 +120,7 @@ export function MealReviewSheet({ review, actions }: MealReviewSheetProps) {
           <div>
             <p className="text-text-muted">Calories</p>
             <p className="mt-0.5 text-base font-bold text-accent">
-              {totalCalories}
+              {formatNumber(totalCalories)}
             </p>
           </div>
           <div>
@@ -259,7 +261,7 @@ export function MealReviewSheet({ review, actions }: MealReviewSheetProps) {
           disabled={items.length === 0}
           onClick={() => void onSave()}
         >
-          Save Meal to Log ({totalCalories} kcal)
+          Save Meal to Log ({formatNumber(totalCalories)} kcal)
         </Button>
         <p className="text-center text-[11px] text-text-muted">
           AI nutrition estimates are informational approximations and not a substitute for

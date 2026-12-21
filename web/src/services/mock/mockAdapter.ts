@@ -22,11 +22,11 @@ import type {
   WorkoutCompletion,
   WorkoutRecommendation,
 } from "@/types/api";
-import {
-  buildMealTitleOrPortionPatch,
-  type AnalyzeMealRequest,
-  type KcalLiftApi,
+import type {
+  AnalyzeMealRequest,
+  KcalLiftApi,
 } from "../contract";
+import { buildMealTitleOrPortionPatch } from "../mealPatch";
 import {
   computeAuthoritativeTargets,
   estimateMealOffline,
@@ -475,46 +475,33 @@ export const mockAdapter: KcalLiftApi = {
       return ok(meal);
     },
 
-    async update(
-      id: string,
-      patch: Partial<CreateMealInput>,
+    async updateTitleOrPortion(
+      meal: MealLog,
+      title: string,
+      portionMultiplier: number,
     ): Promise<ApiEnvelope<MealLog>> {
       await simulateDelay();
       const store = readStore();
-      const existing = store.meals.find((m) => m.id === id);
+      const existing = store.meals.find((m) => m.id === meal.id);
       if (!existing) {
         return fail("MEAL_NOT_FOUND", "Meal entry could not be found.");
       }
-      const nextMultiplier = patch.portion_multiplier ?? existing.portion_multiplier;
-      const updatedItems = patch.items
-        ? scaleMealItems(patch.items, nextMultiplier)
-        : existing.items;
-
+      const patch = buildMealTitleOrPortionPatch(meal, title, portionMultiplier);
+      const updatedItems = scaleMealItems(patch.items, patch.portion_multiplier);
       const updated: MealLog = {
         ...existing,
-        title: patch.title?.trim() ?? existing.title,
-        meal_type: patch.meal_type ?? existing.meal_type,
-        portion_multiplier: nextMultiplier,
+        title: patch.title.trim(),
+        meal_type: patch.meal_type,
+        portion_multiplier: patch.portion_multiplier,
         items: updatedItems,
         ...summarizeMealTotals(updatedItems),
         updated_at: new Date().toISOString(),
       };
       writeStore({
         ...store,
-        meals: store.meals.map((m) => (m.id === id ? updated : m)),
+        meals: store.meals.map((m) => (m.id === meal.id ? updated : m)),
       });
       return ok(updated);
-    },
-
-    async updateTitleOrPortion(
-      meal: MealLog,
-      title: string,
-      portionMultiplier: number,
-    ): Promise<ApiEnvelope<MealLog>> {
-      return mockAdapter.meals.update(
-        meal.id,
-        buildMealTitleOrPortionPatch(meal, title, portionMultiplier),
-      );
     },
 
     async remove(id: string): Promise<ApiEnvelope<{ deleted_id: string }>> {

@@ -7,8 +7,6 @@ import {
   subscribeDemoMode,
 } from "@/lib/demo-mode";
 
-export { isDemoModeEnabled, setDemoModeEnabled };
-
 function getServerSnapshot(): boolean {
   return false;
 }
