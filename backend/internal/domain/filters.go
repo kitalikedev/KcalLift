@@ -42,12 +42,13 @@ func ComputeMealTotals(items []MealItem, multiplier float64) MealTotals {
 	}
 	return MealTotals{
 		Calories: int(math.Round(cal * multiplier)),
-		ProteinG: round1(p * multiplier),
-		CarbsG:   round1(c * multiplier),
-		FatG:     round1(f * multiplier),
+		ProteinG: Round1(p * multiplier),
+		CarbsG:   Round1(c * multiplier),
+		FatG:     Round1(f * multiplier),
 	}
 }
 
-func round1(v float64) float64 {
+// Round1 rounds a floating-point macro gram value to one decimal place.
+func Round1(v float64) float64 {
 	return math.Round(v*10) / 10
 }

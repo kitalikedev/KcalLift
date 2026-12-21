@@ -128,8 +128,7 @@ func (s *profileService) Update(ctx context.Context, userID uuid.UUID, in Update
 	if err := s.repo.Upsert(ctx, profile); err != nil {
 		return nil, err
 	}
-	invalidatePrefix(ctx, s.cache, dashboardCachePrefix(userID.String()))
-	invalidatePrefix(ctx, s.cache, workoutRecUserPrefix(userID.String()))
+	invalidateUserCaches(ctx, s.cache, userID)
 	return profile, nil
 }
 
@@ -171,7 +170,6 @@ func (s *profileService) LogWeight(ctx context.Context, userID uuid.UUID, in Log
 	if err != nil {
 		return nil, err
 	}
-	invalidatePrefix(ctx, s.cache, dashboardCachePrefix(userID.String()))
-	invalidatePrefix(ctx, s.cache, workoutRecUserPrefix(userID.String()))
+	invalidateUserCaches(ctx, s.cache, userID)
 	return &WeightLogResult{WeightLog: *savedEntry, Profile: *updatedProfile}, nil
 }

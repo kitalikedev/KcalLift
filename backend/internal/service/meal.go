@@ -6,8 +6,15 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
-	"github.com/kitalikedev/kcallift/backend/internal/repository"
 )
+
+// MealStore defines the minimal meal persistence contract consumed by MealService.
+type MealStore interface {
+	List(ctx context.Context, userID uuid.UUID, filter domain.MealFilter) ([]domain.MealLog, int64, error)
+	Create(ctx context.Context, meal *domain.MealLog) error
+	UpdateWithItems(ctx context.Context, meal *domain.MealLog) error
+	DeleteOwned(ctx context.Context, userID, mealID uuid.UUID) error
+}
 
 // MealItemInput represents a sanitized item payload sent when creating or updating a meal.
 type MealItemInput struct {
@@ -43,12 +50,12 @@ type MealService interface {
 }
 
 type mealService struct {
-	repo  repository.MealRepository
+	repo  MealStore
 	cache CacheInvalidator
 }
 
-// NewMealService constructs a MealService backed by MealRepository and optional cache invalidation.
-func NewMealService(repo repository.MealRepository, cacheInvalidator CacheInvalidator) MealService {
+// NewMealService constructs a MealService backed by MealStore and optional cache invalidation.
+func NewMealService(repo MealStore, cacheInvalidator CacheInvalidator) MealService {
 	return &mealService{repo: repo, cache: cacheInvalidator}
 }
 

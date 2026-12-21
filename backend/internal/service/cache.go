@@ -4,11 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 const (
 	CacheHit  = "HIT"
 	CacheMiss = "MISS"
+
+	dashboardScopePrefix = "dashboard:"
+	workoutScopePrefix   = "workout:"
 )
 
 // CacheInvalidator removes cached entries matching a prefix after mutating transactions.
@@ -16,22 +21,27 @@ type CacheInvalidator interface {
 	DeleteByPrefix(ctx context.Context, prefix string)
 }
 
-// CacheStore reads, writes, and invalidates cached payloads at the service boundary.
-type CacheStore interface {
+// CacheReadWriter provides read/write cache operations without invalidation privileges.
+type CacheReadWriter interface {
 	Get(ctx context.Context, key string) (string, bool)
 	Set(ctx context.Context, key, value string, ttl time.Duration)
+}
+
+// CacheStore combines read/write and prefix invalidation for services owning both.
+type CacheStore interface {
+	CacheReadWriter
 	CacheInvalidator
 }
 
 func dashboardCachePrefix(userID string) string {
-	return "dashboard:" + userID + ":"
+	return dashboardScopePrefix + userID + ":"
 }
 
 func workoutRecUserPrefix(userID string) string {
-	return "workout:rec:" + userID + ":"
+	return workoutScopePrefix + "rec:" + userID + ":"
 }
 
-func cacheGetJSON[T any](ctx context.Context, store CacheStore, key string) (*T, bool) {
+func cacheGetJSON[T any](ctx context.Context, store CacheReadWriter, key string) (*T, bool) {
 	if store == nil {
 		return nil, false
 	}
@@ -46,7 +56,7 @@ func cacheGetJSON[T any](ctx context.Context, store CacheStore, key string) (*T,
 	return &out, true
 }
 
-func cacheSetJSON(ctx context.Context, store CacheStore, key string, value any, ttl time.Duration) {
+func cacheSetJSON(ctx context.Context, store CacheReadWriter, key string, value any, ttl time.Duration) {
 	if store == nil {
 		return
 	}
@@ -62,4 +72,15 @@ func invalidatePrefix(ctx context.Context, inv CacheInvalidator, prefix string) 
 		return
 	}
 	inv.DeleteByPrefix(ctx, prefix)
+}
+
+func invalidateUserCaches(ctx context.Context, inv CacheInvalidator, userID uuid.UUID) {
+	id := userID.String()
+	invalidatePrefix(ctx, inv, dashboardCachePrefix(id))
+	invalidatePrefix(ctx, inv, workoutRecUserPrefix(id))
+}
+
+func invalidateWorkoutCaches(ctx context.Context, inv CacheInvalidator) {
+	invalidatePrefix(ctx, inv, workoutScopePrefix)
+	invalidatePrefix(ctx, inv, dashboardScopePrefix)
 }

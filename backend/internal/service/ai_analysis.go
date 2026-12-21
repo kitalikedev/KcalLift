@@ -92,9 +92,7 @@ func (s *aiAnalysisService) AnalyzeMeal(ctx context.Context, userID uuid.UUID, i
 	foods, _ := s.loadFoods(ctx)
 
 	if in.ForceFallback || s.analyzer == nil {
-		fb := domain.FallbackEstimate(in.Note, foods, "Demo Fallback active — adjust the portion slider to verify macros.")
-		fb.ImageKey = imageKey
-		return &fb, nil
+		return fallbackResult(in.Note, foods, imageKey), nil
 	}
 
 	for attempt := 0; attempt < 2; attempt++ {
@@ -110,9 +108,13 @@ func (s *aiAnalysisService) AnalyzeMeal(ctx context.Context, userID uuid.UUID, i
 		}
 	}
 
-	fb := domain.FallbackEstimate(in.Note, foods, "Demo Fallback active — scrub the portion slider to verify your macros.")
+	return fallbackResult(in.Note, foods, imageKey), nil
+}
+
+func fallbackResult(note string, foods []domain.FoodReference, imageKey *string) *domain.AnalyzeMealResult {
+	fb := domain.FallbackEstimate(note, foods, "Demo Fallback active — scrub the portion slider to verify your macros.")
 	fb.ImageKey = imageKey
-	return &fb, nil
+	return &fb
 }
 
 func (s *aiAnalysisService) loadFoods(ctx context.Context) ([]domain.FoodReference, error) {

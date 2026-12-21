@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"math"
 	"time"
 
 	"github.com/google/uuid"
@@ -14,8 +13,8 @@ type FoodReferenceReader interface {
 	ListFoodReferences(ctx context.Context) ([]domain.FoodReference, error)
 }
 
-// DashboardProfileReader reads user nutrition targets for daily summary aggregation.
-type DashboardProfileReader interface {
+// ProfileReader reads user nutrition targets without exposing mutation methods.
+type ProfileReader interface {
 	GetByUserID(ctx context.Context, userID uuid.UUID) (*domain.Profile, error)
 }
 
@@ -36,24 +35,24 @@ type DashboardService interface {
 }
 
 type dashboardService struct {
-	profileRepo   DashboardProfileReader
+	profileRepo   ProfileReader
 	mealRepo      DashboardMealReader
 	workoutRepo   DashboardWorkoutReader
 	foodRefRepo   FoodReferenceReader
 	scorer        domain.WorkoutScorer
 	insightEngine domain.DailyInsightEngine
-	cache         CacheStore
+	cache         CacheReadWriter
 }
 
 // NewDashboardService creates a DashboardService with narrow read-only repository dependencies.
 func NewDashboardService(
-	profileRepo DashboardProfileReader,
+	profileRepo ProfileReader,
 	mealRepo DashboardMealReader,
 	workoutRepo DashboardWorkoutReader,
 	foodRefRepo FoodReferenceReader,
 	scorer domain.WorkoutScorer,
 	insightEngine domain.DailyInsightEngine,
-	cacheStore CacheStore,
+	cacheStore CacheReadWriter,
 ) DashboardService {
 	if scorer == nil {
 		scorer = domain.NewRuleBasedWorkoutScorer()
@@ -119,27 +118,7 @@ func (s *dashboardService) GetSummary(ctx context.Context, userID uuid.UUID, dat
 		}
 	}
 
-	trainingCtx := domain.TrainingContext{IsTrainingDay: false, SessionTitle: "Active Recovery"}
-	if s.workoutRepo != nil {
-		if programs, pErr := s.workoutRepo.ListActivePrograms(ctx); pErr == nil {
-			if best, ok := s.scorer.SelectBest(*profile, programs); ok {
-				trainingCtx.ProgramName = best.Name
-				wd := isoWeekday(refDate)
-				if wd <= best.DaysPerWeek {
-					trainingCtx.IsTrainingDay = true
-					trainingCtx.SessionTitle = fmtSessionTitle(best.WorkoutProgram, wd)
-					if comps, cErr := s.workoutRepo.ListCompletions(ctx, userID, WeekStartISO(refDate)); cErr == nil {
-						for _, c := range comps {
-							if c.ProgramID == best.ID && c.SessionDayIndex == wd {
-								trainingCtx.CompletedToday = true
-								break
-							}
-						}
-					}
-				}
-			}
-		}
-	}
+	trainingCtx := s.resolveTrainingContext(ctx, userID, *profile, refDate)
 
 	var foods []domain.FoodReference
 	if s.foodRefRepo != nil {
@@ -155,17 +134,50 @@ func (s *dashboardService) GetSummary(ctx context.Context, userID uuid.UUID, dat
 		ConsumedCalories:  consumedCal,
 		RemainingCalories: remainingCal,
 		TargetProteinG:    profile.TargetProteinG,
-		ConsumedProteinG:  math.Round(consumedP*10) / 10,
+		ConsumedProteinG:  domain.Round1(consumedP),
 		TargetCarbsG:      profile.TargetCarbsG,
-		ConsumedCarbsG:    math.Round(consumedC*10) / 10,
+		ConsumedCarbsG:    domain.Round1(consumedC),
 		TargetFatG:        profile.TargetFatG,
-		ConsumedFatG:      math.Round(consumedF*10) / 10,
+		ConsumedFatG:      domain.Round1(consumedF),
 		SevenDayTrend:     trend,
 		TrainingContext:   trainingCtx,
 		DailyInsight:      insight,
 	}
 	cacheSetJSON(ctx, s.cache, cacheKey, summary, 5*time.Minute)
 	return summary, CacheMiss, nil
+}
+
+func (s *dashboardService) resolveTrainingContext(ctx context.Context, userID uuid.UUID, profile domain.Profile, refDate time.Time) domain.TrainingContext {
+	trainingCtx := domain.TrainingContext{IsTrainingDay: false, SessionTitle: "Active Recovery"}
+	if s.workoutRepo == nil {
+		return trainingCtx
+	}
+	programs, err := s.workoutRepo.ListActivePrograms(ctx)
+	if err != nil {
+		return trainingCtx
+	}
+	best, ok := s.scorer.SelectBest(profile, programs)
+	if !ok {
+		return trainingCtx
+	}
+	trainingCtx.ProgramName = best.Name
+	wd := isoWeekday(refDate)
+	if wd > best.DaysPerWeek {
+		return trainingCtx
+	}
+	trainingCtx.IsTrainingDay = true
+	trainingCtx.SessionTitle = fmtSessionTitle(best.WorkoutProgram, wd)
+	comps, err := s.workoutRepo.ListCompletions(ctx, userID, WeekStartISO(refDate))
+	if err != nil {
+		return trainingCtx
+	}
+	for _, c := range comps {
+		if c.ProgramID == best.ID && c.SessionDayIndex == wd {
+			trainingCtx.CompletedToday = true
+			break
+		}
+	}
+	return trainingCtx
 }
 
 func fmtSessionTitle(p domain.WorkoutProgram, dayIdx int) string {
