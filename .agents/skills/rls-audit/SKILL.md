@@ -20,10 +20,12 @@ Read the schema, transaction, security, caching, monitoring, and API contract se
    - Every protected endpoint enforces verified authentication (never trust unverified client cookies/sessions).
    - Every endpoint checks explicit **token scopes / RBAC roles** and **resource ownership** (`user_id` matching the authenticated subject).
    - If the database enforces row-level security policies, verify row-level security is enabled, forced, and covers `SELECT`, `INSERT`, `UPDATE` (`USING` + `WITH CHECK`), and `DELETE`.
-2. **Data Integrity, 3NF, Validation & Transactions**:
+2. **Data Integrity, 3NF, Validation, Transactions & Scale Risks**:
    - Verify schema normalization, foreign keys, and indexes on filtered/joined columns match `ARCHITECTURE.md`.
    - Validate and sanitize all incoming inputs server-side against strict schemas; use parameterized ORM/query-builder APIs (zero raw concatenated SQL).
-   - Wrap multi-table writes (`meal` + `items`, `weight` + `profile`, etc.) in atomic database transactions.
+   - Wrap multi-table writes (`meal` + `items`, `weight` + `profile`, etc.) in atomic database transactions, and avoid redundant double-selects outside transactions (KISS).
+   - Check multi-user scale risks: check-then-write races, per-process state that must be shared, query-per-item (N+1) loops, and unbounded memory or list growth.
+   - Enforce SOLID layering on caching and security: keep cache reads, writes, and invalidation inside the service layer behind narrow interfaces (never leaked as ad-hoc HTTP handler callbacks), and never cut trust-boundary validation or data-loss error handling.
 3. **Upload, Storage, Rate Limiting & External APIs**:
    - Validate upload size limits and actual file content signatures/MIME magic bytes on the server (never trust extensions alone).
    - Keep private media buckets/objects restricted via signed URLs or authorized endpoints.

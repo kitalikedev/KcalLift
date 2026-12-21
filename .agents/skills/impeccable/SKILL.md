@@ -13,10 +13,11 @@ This skill enforces visual restraint, editorial composition, usability, responsi
 
 ## Mandatory Procedure
 
-1. **Align With Specs & Decouple UI Logic**:
+1. **Align With Specs, Reuse Primitives & Decouple UI Logic (SOLID / DRY / YAGNI)**:
    - Read `docs/specs/DESIGN.md`, `docs/specs/PRD.md`, `docs/specs/ARCHITECTURE.md`, and `AGENTS.md` before authoring or refactoring any view.
    - Extend documented semantic color, surface, spacing, and typography tokens rather than inventing ad-hoc palette values.
-   - Keep UI components strictly decoupled from business calculations and raw network logic according to `docs/specs/ARCHITECTURE.md`.
+   - **DRY & KISS**: Reuse shared UI primitives (inputs, selects, error banners), shared option constants, and shared formatters instead of copy-pasting raw utility class strings or inline option arrays across pages; avoid bloated multi-tab/multi-step god components by splitting subviews by responsibility (SRP).
+   - **YAGNI & DIP**: Do not ship unused component variants/props, never add a UI dependency for a few lines, and keep UI components/hooks decoupled from business math, mock fixtures, and raw network calls according to `docs/specs/ARCHITECTURE.md`.
 
 2. **Enforce the Anti-AI-Slop Matrix (Banned Clichés)**:
    - **Visual & Color**: Reject neon purple/indigo/pink gradients, glowing box-shadows, gratuitous blur/glassmorphism on standard surfaces, gradient text fills on headings, pure `#000000`/`#FFFFFF` glare, and status-chip soup (excessive equal-weight pills or decorative indicator dots).
