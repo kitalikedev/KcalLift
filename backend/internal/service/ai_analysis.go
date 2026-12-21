@@ -25,12 +25,12 @@ func DetectAndValidateImageMIME(data []byte) (mimeType string, ext string, err e
 		return "", "", nil
 	}
 	if len(data) > MaxMealImageBytes {
-		return "", "", fmt.Errorf("image exceeds maximum size of 5MB")
+		return "", "", fmt.Errorf("%w: image exceeds maximum size of 5MB", domain.ErrValidation)
 	}
 	detected := http.DetectContentType(data)
 	ext, ok := allowedImageMIMEs[detected]
 	if !ok {
-		return "", "", fmt.Errorf("unsupported image content type: %s", detected)
+		return "", "", fmt.Errorf("%w: unsupported image content type: %s", domain.ErrValidation, detected)
 	}
 	return detected, ext, nil
 }
