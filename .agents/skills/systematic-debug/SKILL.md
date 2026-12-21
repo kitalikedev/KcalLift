@@ -18,15 +18,18 @@ This skill prevents trial-and-error doom loops by requiring reproducible evidenc
    - Do not modify application code until you have observed the actual failure or narrowed down the failing log/line.
 2. **Inspect Context & Documented Pitfalls**:
    - Read the failing module and check the pitfalls and architecture rules in `docs/specs/ARCHITECTURE.md` and `AGENTS.md`.
-3. **Isolate by Architectural Layer**:
-   - **Presentation / Styling Layer**: Check layout rules, responsive constraints, framework styling pitfalls, or client/server boundaries.
+3. **Isolate by Architectural Layer & Check All Callers (SOLID & DRY)**:
+   - Before editing a bug fix, search every caller of the touched function or endpoint so the root cause is fixed once in shared code (DRY) rather than patched in a single caller.
+   - Probe boundary and edge cases around the failure (empty, zero, last item, rounding, time zones, and values just below/above limits).
+   - **Presentation / Styling Layer**: Check layout rules, responsive constraints, framework styling pitfalls, redundant effect re-runs, or client/server SSR snapshot mismatches.
    - **Domain / Business Logic Layer**: Check pure calculation edge cases, boundary conditions, validation schemas, and test fixtures.
-   - **Persistence / Auth / Caching Layer**: Check request context propagation, transaction boundaries, zero-value update quirks, token scopes/RBAC/CSRF checks, slow-query alerts, N+1 queries, cache invalidation, or async worker/context lifecycle bugs.
-   - **External API / Infrastructure Layer**: Check timeouts, payload/MIME validation, environment configuration, rate limits, fallback triggers, and container/health checks.
+   - **Persistence / Auth / Caching Layer**: Check request context propagation, transaction boundaries, zero-value update quirks, token scopes/RBAC/CSRF checks, error-to-status mapping leaks (LSP), slow-query alerts, N+1 queries, cache invalidation, or async worker/context lifecycle bugs.
+   - **External API / Infrastructure Layer**: Check client lifecycle reuse, timeouts, payload/MIME validation, environment configuration, rate limits, fallback triggers, and container/health checks.
 4. **Prove the Root Cause Before Editing**:
    - State the exact file, symbol, and mechanism causing the failure based on observed evidence. If the first hypothesis is disproven, stop and gather fresh evidence rather than stacking speculative edits.
-5. **Apply Minimal Fix & Re-Verify**:
-   - Fix only the root cause, add or run a regression test covering the failure case, and run the full verification gate via `qa-guard`.
+5. **Apply Minimal KISS Fix & Re-Verify**:
+   - Fix only the root cause in the shared code with the smallest clear change (KISS/YAGNI) while preserving all existing error handling and validation when moving or merging logic.
+   - Add or run a regression test covering the failure case, and run the full verification gate via `qa-guard`.
 
 ## Anti-rationalization
 

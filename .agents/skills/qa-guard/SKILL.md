@@ -20,6 +20,8 @@ This skill prevents destructive actions, enforces workspace red lines, and block
    - Respect Specification/Milestone 0 locks: do not scaffold application code while awaiting specification approval.
 2. **Read & Execute the Verification Gate (`AGENTS.md`)**:
    - Read the Verification Gate section of `AGENTS.md` (and `docs/specs/ARCHITECTURE.md` if applicable) to get the exact commands for every touched layer (linters, static analyzers, typecheckers, unit/integration/API tests, race detectors, coverage checks, builds, and API doc generation).
+   - Ensure every new non-trivial logic path (branches, parsers, domain calculations, security/auth checks, data writes, or bug fixes) leaves at least one targeted test that fails when broken.
+   - Confirm YAGNI & shortcut hygiene: zero dead config variables blocking startup, and any deliberate simplification with a known limit carries a `shortcut: <limit>, <upgrade trigger>` comment without cutting trust-boundary validation, data-loss error handling, security, or accessibility.
    - Run every applicable command **after your final edit** and inspect actual exit codes and output.
    - Where `AGENTS.md` defines a minimum **code coverage threshold** (e.g., `> 70%`), run the coverage command and verify the measured percentage meets or exceeds the threshold.
 3. **Report Truthfully**:
