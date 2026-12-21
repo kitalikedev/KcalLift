@@ -9,7 +9,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
-	"github.com/kitalikedev/kcallift/backend/internal/repository"
 )
 
 const MaxMealImageBytes = 5 * 1024 * 1024
@@ -43,7 +42,7 @@ type AIAnalysisService interface {
 
 type aiAnalysisService struct {
 	analyzer    domain.VisionAnalyzer
-	workoutRepo repository.WorkoutRepository
+	foodRefRepo FoodReferenceReader
 	uploadPool  *UploadWorkerPool
 	timeout     time.Duration
 }
@@ -51,7 +50,7 @@ type aiAnalysisService struct {
 // NewAIAnalysisService constructs an AIAnalysisService.
 func NewAIAnalysisService(
 	analyzer domain.VisionAnalyzer,
-	workoutRepo repository.WorkoutRepository,
+	foodRefRepo FoodReferenceReader,
 	uploadPool *UploadWorkerPool,
 	timeout time.Duration,
 ) AIAnalysisService {
@@ -60,7 +59,7 @@ func NewAIAnalysisService(
 	}
 	return &aiAnalysisService{
 		analyzer:    analyzer,
-		workoutRepo: workoutRepo,
+		foodRefRepo: foodRefRepo,
 		uploadPool:  uploadPool,
 		timeout:     timeout,
 	}
@@ -112,8 +111,8 @@ func (s *aiAnalysisService) AnalyzeMeal(ctx context.Context, userID uuid.UUID, i
 }
 
 func (s *aiAnalysisService) loadFoods(ctx context.Context) ([]domain.FoodReference, error) {
-	if s.workoutRepo == nil {
+	if s.foodRefRepo == nil {
 		return nil, nil
 	}
-	return s.workoutRepo.ListFoodReferences(ctx)
+	return s.foodRefRepo.ListFoodReferences(ctx)
 }

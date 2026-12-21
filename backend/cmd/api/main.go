@@ -91,6 +91,7 @@ func main() {
 	var profileHandler *handler.ProfileHandler
 	var mealHandler *handler.MealHandler
 	var workoutHandler *handler.WorkoutHandler
+	var dashboardHandler *handler.DashboardHandler
 	var aiHandler *handler.AIHandler
 	if db != nil {
 		authRepo := repository.NewAuthRepository(db)
@@ -103,17 +104,19 @@ func main() {
 
 		mealRepo := repository.NewMealRepository(db)
 		mealService := service.NewMealService(mealRepo)
-		exerciseRepo := repository.NewExerciseRepository(db)
-		mealHandler = handler.NewMealHandler(mealService, exerciseRepo, func(userID, _ string) {
+		mealHandler = handler.NewMealHandler(mealService, func(userID, _ string) {
 			invalidateDashboard(userID)
 		})
 
+		exerciseRepo := repository.NewExerciseRepository(db)
+		foodRefRepo := repository.NewFoodReferenceRepository(db)
 		workoutRepo := repository.NewWorkoutRepository(db)
 		scorer := domain.NewRuleBasedWorkoutScorer()
 		insightEngine := domain.NewClosedLoopInsightEngine()
-		workoutService := service.NewWorkoutService(workoutRepo, profileRepo, scorer)
-		dashboardService := service.NewDashboardService(profileRepo, mealRepo, workoutRepo, scorer, insightEngine)
-		workoutHandler = handler.NewWorkoutHandler(workoutService, dashboardService, func(kind, userID string) {
+		workoutService := service.NewWorkoutService(workoutRepo, profileRepo, exerciseRepo, scorer)
+		dashboardService := service.NewDashboardService(profileRepo, mealRepo, workoutRepo, foodRefRepo, scorer, insightEngine)
+		dashboardHandler = handler.NewDashboardHandler(dashboardService)
+		workoutHandler = handler.NewWorkoutHandler(workoutService, func(kind, userID string) {
 			if kind == "dashboard" && userID != "" {
 				invalidateDashboard(userID)
 				return
@@ -121,19 +124,20 @@ func main() {
 			invalidateWorkouts()
 		})
 
-		aiService := service.NewAIAnalysisService(ai.NewGeminiAnalyzer(cfg.GeminiAPIKey), workoutRepo, uploadPool, cfg.GeminiTimeout)
+		aiService := service.NewAIAnalysisService(ai.NewGeminiAnalyzer(cfg.GeminiAPIKey), foodRefRepo, uploadPool, cfg.GeminiTimeout)
 		aiHandler = handler.NewAIHandler(aiService)
 	}
 
 	router := handler.NewRouter(handler.RouterDeps{
-		Logger:         logger,
-		AllowedOrigins: cfg.CORSAllowedOrigins,
-		HealthHandler:  healthHandler,
-		AuthHandler:    authHandler,
-		ProfileHandler: profileHandler,
-		MealHandler:    mealHandler,
-		WorkoutHandler: workoutHandler,
-		AIHandler:      aiHandler,
+		Logger:           logger,
+		AllowedOrigins:   cfg.CORSAllowedOrigins,
+		HealthHandler:    healthHandler,
+		AuthHandler:      authHandler,
+		ProfileHandler:   profileHandler,
+		MealHandler:      mealHandler,
+		WorkoutHandler:   workoutHandler,
+		DashboardHandler: dashboardHandler,
+		AIHandler:        aiHandler,
 		TokenManager:   tokenManager,
 		CacheStore:     cacheStore,
 		Metrics:        metrics,

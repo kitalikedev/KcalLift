@@ -132,16 +132,17 @@ func TestWorkoutsAdminRBACAndDashboardSummary(t *testing.T) {
 
 	scorer := domain.NewRuleBasedWorkoutScorer()
 	insightEngine := domain.NewClosedLoopInsightEngine()
-	workoutSvc := service.NewWorkoutService(workoutRepo, profileRepo, scorer)
-	dashSvc := service.NewDashboardService(profileRepo, mealRepo, workoutRepo, scorer, insightEngine)
+	workoutSvc := service.NewWorkoutService(workoutRepo, profileRepo, nil, scorer)
+	dashSvc := service.NewDashboardService(profileRepo, mealRepo, workoutRepo, workoutRepo, scorer, insightEngine)
 	healthSvc := service.NewHealthService("kcallift-api", "0.1.0", time.Second, repository.NewHealthRepository(map[string]domain.HealthChecker{}))
 
 	r := NewRouter(RouterDeps{
-		Logger:         logger,
-		AllowedOrigins: []string{"http://localhost:3000"},
-		HealthHandler:  NewHealthHandler(healthSvc),
-		WorkoutHandler: NewWorkoutHandler(workoutSvc, dashSvc, nil),
-		TokenManager:   tm,
+		Logger:           logger,
+		AllowedOrigins:   []string{"http://localhost:3000"},
+		HealthHandler:    NewHealthHandler(healthSvc),
+		WorkoutHandler:   NewWorkoutHandler(workoutSvc, nil),
+		DashboardHandler: NewDashboardHandler(dashSvc),
+		TokenManager:     tm,
 	})
 
 	userTok, _, _ := tm.IssueAccessToken(domain.User{ID: userID, Email: "alex@example.com", Role: "user", Scopes: domain.StringList(domain.StandardUserScopes())})

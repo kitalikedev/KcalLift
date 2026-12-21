@@ -136,6 +136,7 @@ func TestMealsCRUDAndOwnershipAndExercisesFilter(t *testing.T) {
 		{ID: uuid.New(), Name: "Barbell Bench Press", MuscleGroup: "chest", Equipment: "full_gym", Difficulty: "intermediate"},
 		{ID: uuid.New(), Name: "Lat Pulldown", MuscleGroup: "back", Equipment: "full_gym", Difficulty: "beginner"},
 	}}
+	workoutSvc := service.NewWorkoutService(newMemWorkoutRepo(), newMemProfileRepo(), exRepo, domain.NewRuleBasedWorkoutScorer())
 	healthSvc := service.NewHealthService("kcallift-api", "0.1.0", time.Second, repository.NewHealthRepository(map[string]domain.HealthChecker{}))
 
 	invalidations := 0
@@ -143,7 +144,8 @@ func TestMealsCRUDAndOwnershipAndExercisesFilter(t *testing.T) {
 		Logger:         logger,
 		AllowedOrigins: []string{"http://localhost:3000"},
 		HealthHandler:  NewHealthHandler(healthSvc),
-		MealHandler:    NewMealHandler(mealSvc, exRepo, func(string, string) { invalidations++ }),
+		MealHandler:    NewMealHandler(mealSvc, func(string, string) { invalidations++ }),
+		WorkoutHandler: NewWorkoutHandler(workoutSvc, nil),
 		TokenManager:   tm,
 	})
 

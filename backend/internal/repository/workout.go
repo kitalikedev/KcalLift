@@ -12,7 +12,7 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// WorkoutRepository manages workout programs, weekly completions, and food references.
+// WorkoutRepository manages workout programs and weekly session completions.
 type WorkoutRepository interface {
 	ListActivePrograms(ctx context.Context) ([]domain.WorkoutProgram, error)
 	CreateProgram(ctx context.Context, program *domain.WorkoutProgram) error
@@ -21,7 +21,6 @@ type WorkoutRepository interface {
 	ListCompletions(ctx context.Context, userID uuid.UUID, weekStart string) ([]domain.WorkoutCompletion, error)
 	UpsertCompletion(ctx context.Context, c *domain.WorkoutCompletion) error
 	DeleteCompletionOwned(ctx context.Context, userID, completionID uuid.UUID) error
-	ListFoodReferences(ctx context.Context) ([]domain.FoodReference, error)
 }
 
 type gormWorkoutRepository struct {
@@ -119,12 +118,4 @@ func (r *gormWorkoutRepository) DeleteCompletionOwned(ctx context.Context, userI
 		return domain.ErrForbidden
 	}
 	return r.db.WithContext(ctx).Where("id = ? AND user_id = ?", completionID, userID).Delete(&domain.WorkoutCompletion{}).Error
-}
-
-func (r *gormWorkoutRepository) ListFoodReferences(ctx context.Context) ([]domain.FoodReference, error) {
-	var foods []domain.FoodReference
-	if err := r.db.WithContext(ctx).Order("protein_g DESC, name ASC").Find(&foods).Error; err != nil {
-		return nil, fmt.Errorf("list food references: %w", err)
-	}
-	return foods, nil
 }

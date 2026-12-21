@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"gorm.io/gorm"
 )
@@ -15,7 +14,6 @@ import (
 type AuthRepository interface {
 	CreateUserWithToken(ctx context.Context, user *domain.User, token *domain.RefreshToken) error
 	FindUserByEmail(ctx context.Context, email string) (*domain.User, error)
-	FindUserByID(ctx context.Context, id uuid.UUID) (*domain.User, error)
 	SaveRefreshToken(ctx context.Context, token *domain.RefreshToken) error
 	RotateRefreshToken(ctx context.Context, oldHash string, newToken *domain.RefreshToken) (*domain.User, error)
 	RevokeRefreshToken(ctx context.Context, tokenHash string) error
@@ -58,18 +56,6 @@ func (r *gormAuthRepository) FindUserByEmail(ctx context.Context, email string) 
 			return nil, domain.ErrNotFound
 		}
 		return nil, fmt.Errorf("find user by email: %w", err)
-	}
-	return &user, nil
-}
-
-func (r *gormAuthRepository) FindUserByID(ctx context.Context, id uuid.UUID) (*domain.User, error) {
-	var user domain.User
-	err := r.db.WithContext(ctx).Where("id = ?", id).First(&user).Error
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, domain.ErrNotFound
-		}
-		return nil, fmt.Errorf("find user by id: %w", err)
 	}
 	return &user, nil
 }
