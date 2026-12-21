@@ -29,7 +29,6 @@ type Config struct {
 	JWTSecret            string        `validate:"required,min=16"`
 	JWTAccessTTL         time.Duration `validate:"required"`
 	JWTRefreshTTL        time.Duration `validate:"required"`
-	CSRFSecret           string        `validate:"required,min=16"`
 	SlowQueryThreshold   time.Duration `validate:"required"`
 	AlertWebhookURL      string
 	HealthCheckTimeout   time.Duration `validate:"required"`
@@ -69,14 +68,8 @@ func Load() (*Config, error) {
 
 	appEnv := envString("APP_ENV", "development")
 	jwtSecret := envString("JWT_SECRET", "")
-	csrfSecret := envString("CSRF_SECRET", "")
-	if appEnv != "production" {
-		if jwtSecret == "" {
-			jwtSecret = "dev-only-jwt-secret-change-me-32ch"
-		}
-		if csrfSecret == "" {
-			csrfSecret = "dev-only-csrf-secret-change-me-32c"
-		}
+	if appEnv != "production" && jwtSecret == "" {
+		jwtSecret = "dev-only-jwt-secret-change-me-32ch"
 	}
 
 	cfg := &Config{
@@ -99,7 +92,6 @@ func Load() (*Config, error) {
 		JWTSecret:          jwtSecret,
 		JWTAccessTTL:       time.Duration(jwtAccessMin) * time.Minute,
 		JWTRefreshTTL:      time.Duration(jwtRefreshHrs) * time.Hour,
-		CSRFSecret:         csrfSecret,
 		SlowQueryThreshold: time.Duration(slowQueryMs) * time.Millisecond,
 		AlertWebhookURL:    strings.TrimSpace(os.Getenv("ALERT_WEBHOOK_URL")),
 		HealthCheckTimeout: 2 * time.Second,

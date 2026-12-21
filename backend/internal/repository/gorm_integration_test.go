@@ -68,12 +68,6 @@ func TestGormAuthProfileMealWorkoutRepositories(t *testing.T) {
 	if _, err := authRepo.FindUserByEmail(ctx, "missing@test.local"); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("expected ErrNotFound, got %v", err)
 	}
-	if _, err := authRepo.FindUserByID(ctx, user.ID); err != nil {
-		t.Fatalf("FindUserByID failed: %v", err)
-	}
-	if _, err := authRepo.FindUserByID(ctx, uuid.New()); !errors.Is(err, domain.ErrNotFound) {
-		t.Fatalf("expected ErrNotFound for missing user id, got %v", err)
-	}
 
 	tok2 := &domain.RefreshToken{ID: uuid.New(), TokenHash: "hash-2", ExpiresAt: time.Now().UTC().Add(time.Hour)}
 	if _, err := authRepo.RotateRefreshToken(ctx, "hash-1", tok2); err != nil {
@@ -198,7 +192,8 @@ func TestGormAuthProfileMealWorkoutRepositories(t *testing.T) {
 	if err := wRepo.DeleteProgram(ctx, "prog-1"); err != nil {
 		t.Fatalf("DeleteProgram failed: %v", err)
 	}
-	if _, err := wRepo.ListFoodReferences(ctx); err != nil {
+	foodRepo := NewFoodReferenceRepository(db)
+	if _, err := foodRepo.ListFoodReferences(ctx); err != nil {
 		t.Fatalf("ListFoodReferences failed: %v", err)
 	}
 

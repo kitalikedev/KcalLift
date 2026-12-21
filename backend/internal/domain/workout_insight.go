@@ -124,7 +124,7 @@ type DashboardSummary struct {
 
 // DailyInsightEngine computes deterministic nutrition suggestions without external AI calls.
 type DailyInsightEngine interface {
-	Generate(profile Profile, ctx TrainingContext, remainingCalories int, remainingProteinG float64, foods []FoodReference) DailyInsight
+	Generate(ctx TrainingContext, remainingCalories int, remainingProteinG float64, foods []FoodReference) DailyInsight
 }
 
 // ClosedLoopInsightEngine pairs workout day status with protein-gap suggestions.
@@ -137,7 +137,6 @@ func NewClosedLoopInsightEngine() DailyInsightEngine {
 
 // Generate computes a single headline, detail sentence, and up to 2 high-protein food suggestions.
 func (ClosedLoopInsightEngine) Generate(
-	_ Profile,
 	ctx TrainingContext,
 	remainingCalories int,
 	remainingProteinG float64,

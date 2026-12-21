@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
+	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/cache"
 	"github.com/kitalikedev/kcallift/backend/internal/repository"
 	"github.com/kitalikedev/kcallift/backend/internal/service"
 )
@@ -77,15 +78,15 @@ func TestProfileAndWeightsFlow(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	logger := slog.New(slog.NewJSONHandler(&bytes.Buffer{}, nil))
 	tm := service.NewTokenManager("test-secret-key-at-least-32-chars", 15*time.Minute, time.Hour)
-	profileSvc := service.NewProfileService(newMemProfileRepo(), domain.NewMifflinStJeorCalculator())
+	cacheStore := cache.NewMemoryStore()
+	profileSvc := service.NewProfileService(newMemProfileRepo(), domain.NewMifflinStJeorCalculator(), cacheStore)
 	healthSvc := service.NewHealthService("kcallift-api", "0.1.0", time.Second, repository.NewHealthRepository(map[string]domain.HealthChecker{}))
 
-	mutated := 0
 	r := NewRouter(RouterDeps{
 		Logger:         logger,
 		AllowedOrigins: []string{"http://localhost:3000"},
 		HealthHandler:  NewHealthHandler(healthSvc),
-		ProfileHandler: NewProfileHandler(profileSvc, func(string) { mutated++ }),
+		ProfileHandler: NewProfileHandler(profileSvc),
 		TokenManager:   tm,
 	})
 
@@ -105,6 +106,10 @@ func TestProfileAndWeightsFlow(t *testing.T) {
 	if rec := doJSON(r, http.MethodGet, "/api/v1/profile", nil, hdr); rec.Code != http.StatusNotFound {
 		t.Fatalf("expected 404 before onboarding, got %d", rec.Code)
 	}
+
+	// Pre-populate cached dashboard entry and verify profile update invalidates it
+	cacheKey := "dashboard:" + user.ID.String() + ":2026-12-20"
+	cacheStore.Set(context.Background(), cacheKey, `{"cached":true}`, time.Minute)
 
 	// PUT valid profile -> 200 with server-computed TDEE
 	recUpd := doJSON(r, http.MethodPut, "/api/v1/profile", map[string]any{
@@ -128,6 +133,12 @@ func TestProfileAndWeightsFlow(t *testing.T) {
 	if pEnv.Data.BMR != 1708 || pEnv.Data.TDEE != 2647 || pEnv.Data.DisplayName != "Alex Morgan" {
 		t.Fatalf("unexpected profile computed: %+v", pEnv.Data)
 	}
+	if _, ok := cacheStore.Get(context.Background(), cacheKey); ok {
+		t.Fatalf("expected profile update to invalidate user dashboard cache")
+	}
+
+	// Re-populate cache and verify weight log invalidates it
+	cacheStore.Set(context.Background(), cacheKey, `{"cached":true}`, time.Minute)
 
 	// POST weight check-in recalculates targets atomically
 	recW := doJSON(r, http.MethodPost, "/api/v1/weights", map[string]any{
@@ -143,8 +154,8 @@ func TestProfileAndWeightsFlow(t *testing.T) {
 	if wEnv.Data.Profile.CurrentWeightKG != 72.0 || wEnv.Data.Profile.TDEE >= 2647 {
 		t.Fatalf("expected updated lower weight and TDEE, got %+v", wEnv.Data.Profile)
 	}
-	if mutated != 2 {
-		t.Fatalf("expected 2 post-mutation callbacks, got %d", mutated)
+	if _, ok := cacheStore.Get(context.Background(), cacheKey); ok {
+		t.Fatalf("expected weight check-in to invalidate user dashboard cache")
 	}
 
 	// GET weights

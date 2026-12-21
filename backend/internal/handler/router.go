@@ -10,10 +10,8 @@ import (
 	"github.com/kitalikedev/kcallift/backend/docs"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
-	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/cache"
 	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/observability"
 	"github.com/kitalikedev/kcallift/backend/internal/middleware"
-	"github.com/kitalikedev/kcallift/backend/internal/service"
 )
 
 const scalarDocsHTML = `<!doctype html>
@@ -35,14 +33,15 @@ type RouterDeps struct {
 	AllowedOrigins []string
 	HealthHandler  *HealthHandler
 	AuthHandler    *AuthHandler
-	ProfileHandler *ProfileHandler
-	MealHandler    *MealHandler
-	WorkoutHandler *WorkoutHandler
-	AIHandler      *AIHandler
-	TokenManager   *service.TokenManager
-	CacheStore     cache.Store
-	Metrics        *observability.Metrics
-	EnablePprof    bool
+	ProfileHandler   *ProfileHandler
+	MealHandler      *MealHandler
+	WorkoutHandler   *WorkoutHandler
+	DashboardHandler *DashboardHandler
+	AIHandler        *AIHandler
+	TokenManager     middleware.AccessTokenVerifier
+	CacheStore       middleware.RateLimitCounter
+	Metrics          *observability.Metrics
+	EnablePprof      bool
 }
 
 // NewRouter builds a Gin engine wired with observability, security, and API routes.
@@ -122,11 +121,14 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 			authed.POST("/meals", middleware.RequireScopes(domain.ScopeWriteMeals), deps.MealHandler.Create)
 			authed.PUT("/meals/:id", middleware.RequireScopes(domain.ScopeWriteMeals), deps.MealHandler.Update)
 			authed.DELETE("/meals/:id", middleware.RequireScopes(domain.ScopeWriteMeals), deps.MealHandler.Delete)
-			authed.GET("/workouts/exercises", middleware.RequireScopes(domain.ScopeReadWorkouts), deps.MealHandler.ListExercises)
+		}
+
+		if deps.DashboardHandler != nil {
+			authed.GET("/dashboard/summary", middleware.RequireScopes(domain.ScopeReadMeals), deps.DashboardHandler.Summary)
 		}
 
 		if deps.WorkoutHandler != nil {
-			authed.GET("/dashboard/summary", middleware.RequireScopes(domain.ScopeReadMeals), deps.WorkoutHandler.DashboardSummary)
+			authed.GET("/workouts/exercises", middleware.RequireScopes(domain.ScopeReadWorkouts), deps.WorkoutHandler.ListExercises)
 			authed.GET("/workouts/recommendations", middleware.RequireScopes(domain.ScopeReadWorkouts), deps.WorkoutHandler.GetRecommendation)
 			authed.GET("/workouts/completions", middleware.RequireScopes(domain.ScopeReadWorkouts), deps.WorkoutHandler.ListCompletions)
 			authed.POST("/workouts/completions", middleware.RequireScopes(domain.ScopeWriteWorkouts), deps.WorkoutHandler.MarkComplete)

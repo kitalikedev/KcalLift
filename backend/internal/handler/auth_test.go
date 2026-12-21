@@ -59,16 +59,6 @@ func (m *memAuthRepo) FindUserByEmail(_ context.Context, email string) (*domain.
 	return &u, nil
 }
 
-func (m *memAuthRepo) FindUserByID(_ context.Context, id uuid.UUID) (*domain.User, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	u, ok := m.users[id]
-	if !ok {
-		return nil, domain.ErrNotFound
-	}
-	return &u, nil
-}
-
 func (m *memAuthRepo) SaveRefreshToken(_ context.Context, token *domain.RefreshToken) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

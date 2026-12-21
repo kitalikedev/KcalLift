@@ -7,17 +7,26 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/observability"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
+
+// SlowQueryCounter records slow SQL queries exceeding the configured threshold.
+type SlowQueryCounter interface {
+	IncSlowQuery()
+}
+
+// AlertNotifier dispatches operational alerts on slow queries or critical failures.
+type AlertNotifier interface {
+	Send(ctx context.Context, severity, event, message string) error
+}
 
 // SlowQueryLogger implements gorm logger.Interface emitting structured WARN logs and metrics on slow queries.
 type SlowQueryLogger struct {
 	log       *slog.Logger
 	threshold time.Duration
-	metrics   *observability.Metrics
-	alerter   *observability.WebhookAlerter
+	metrics   SlowQueryCounter
+	alerter   AlertNotifier
 	level     logger.LogLevel
 }
 
@@ -25,8 +34,8 @@ type SlowQueryLogger struct {
 func NewSlowQueryLogger(
 	log *slog.Logger,
 	threshold time.Duration,
-	metrics *observability.Metrics,
-	alerter *observability.WebhookAlerter,
+	metrics SlowQueryCounter,
+	alerter AlertNotifier,
 ) *SlowQueryLogger {
 	if threshold <= 0 {
 		threshold = 200 * time.Millisecond
@@ -76,7 +85,9 @@ func (l *SlowQueryLogger) Trace(ctx context.Context, begin time.Time, fc func() 
 		return
 	}
 	if elapsed > l.threshold {
-		l.metrics.IncSlowQuery()
+		if l.metrics != nil {
+			l.metrics.IncSlowQuery()
+		}
 		if l.log != nil {
 			l.log.WarnContext(ctx, "slow_query", "elapsed_ms", elapsed.Milliseconds(), "threshold_ms", l.threshold.Milliseconds())
 		}

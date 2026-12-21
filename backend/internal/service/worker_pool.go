@@ -60,6 +60,9 @@ func (p *UploadWorkerPool) worker() {
 
 // Enqueue submits an upload copy non-blockingly and returns false when the pool is full or closed.
 func (p *UploadWorkerPool) Enqueue(job UploadJob) bool {
+	if p == nil {
+		return false
+	}
 	copied := make([]byte, len(job.Data))
 	copy(copied, job.Data)
 	job.Data = copied

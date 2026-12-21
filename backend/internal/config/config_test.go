@@ -40,13 +40,11 @@ func TestLoadOverridesAndValidation(t *testing.T) {
 	t.Setenv("REDIS_DB", "2")
 	t.Setenv("SLOW_QUERY_THRESHOLD_MS", "350")
 	t.Setenv("JWT_SECRET", "")
-	t.Setenv("CSRF_SECRET", "")
 	if _, err := Load(); err == nil {
 		t.Fatalf("expected error when production secrets are missing")
 	}
 
 	t.Setenv("JWT_SECRET", "prod-jwt-secret-value-at-least-32-chars")
-	t.Setenv("CSRF_SECRET", "prod-csrf-secret-value-at-least-32-chars")
 
 	cfg, err := Load()
 	if err != nil {

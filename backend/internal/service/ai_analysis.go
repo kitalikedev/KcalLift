@@ -9,8 +9,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
-	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/ai"
-	"github.com/kitalikedev/kcallift/backend/internal/repository"
 )
 
 const MaxMealImageBytes = 5 * 1024 * 1024
@@ -37,6 +35,11 @@ func DetectAndValidateImageMIME(data []byte) (mimeType string, ext string, err e
 	return detected, ext, nil
 }
 
+// UploadEnqueuer submits meal image uploads to an asynchronous background worker pool.
+type UploadEnqueuer interface {
+	Enqueue(job UploadJob) bool
+}
+
 // AIAnalysisService coordinates MIME validation, async upload queueing, retry, and Demo Fallback.
 type AIAnalysisService interface {
 	AnalyzeMeal(ctx context.Context, userID uuid.UUID, in domain.AnalyzeMealInput) (*domain.AnalyzeMealResult, error)
@@ -44,16 +47,16 @@ type AIAnalysisService interface {
 
 type aiAnalysisService struct {
 	analyzer    domain.VisionAnalyzer
-	workoutRepo repository.WorkoutRepository
-	uploadPool  *UploadWorkerPool
+	foodRefRepo FoodReferenceReader
+	uploadPool  UploadEnqueuer
 	timeout     time.Duration
 }
 
 // NewAIAnalysisService constructs an AIAnalysisService.
 func NewAIAnalysisService(
 	analyzer domain.VisionAnalyzer,
-	workoutRepo repository.WorkoutRepository,
-	uploadPool *UploadWorkerPool,
+	foodRefRepo FoodReferenceReader,
+	uploadPool UploadEnqueuer,
 	timeout time.Duration,
 ) AIAnalysisService {
 	if timeout <= 0 {
@@ -61,7 +64,7 @@ func NewAIAnalysisService(
 	}
 	return &aiAnalysisService{
 		analyzer:    analyzer,
-		workoutRepo: workoutRepo,
+		foodRefRepo: foodRefRepo,
 		uploadPool:  uploadPool,
 		timeout:     timeout,
 	}
@@ -89,12 +92,11 @@ func (s *aiAnalysisService) AnalyzeMeal(ctx context.Context, userID uuid.UUID, i
 	foods, _ := s.loadFoods(ctx)
 
 	if in.ForceFallback || s.analyzer == nil {
-		fb := ai.FallbackEstimate(in.Note, foods, "Demo Fallback active — adjust the portion slider to verify macros.")
+		fb := domain.FallbackEstimate(in.Note, foods, "Demo Fallback active — adjust the portion slider to verify macros.")
 		fb.ImageKey = imageKey
 		return &fb, nil
 	}
 
-	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {
 		callCtx, cancel := context.WithTimeout(ctx, s.timeout)
 		res, err := s.analyzer.Analyze(callCtx, in)
@@ -103,24 +105,19 @@ func (s *aiAnalysisService) AnalyzeMeal(ctx context.Context, userID uuid.UUID, i
 			res.ImageKey = imageKey
 			return &res, nil
 		}
-		lastErr = err
 		if errors.Is(ctx.Err(), context.Canceled) {
 			break
 		}
 	}
 
-	reason := "AI analysis timed out or is unavailable — Demo Fallback active."
-	if lastErr != nil {
-		reason = "Demo Fallback active — scrub the portion slider to verify your macros."
-	}
-	fb := ai.FallbackEstimate(in.Note, foods, reason)
+	fb := domain.FallbackEstimate(in.Note, foods, "Demo Fallback active — scrub the portion slider to verify your macros.")
 	fb.ImageKey = imageKey
 	return &fb, nil
 }
 
 func (s *aiAnalysisService) loadFoods(ctx context.Context) ([]domain.FoodReference, error) {
-	if s.workoutRepo == nil {
+	if s.foodRefRepo == nil {
 		return nil, nil
 	}
-	return s.workoutRepo.ListFoodReferences(ctx)
+	return s.foodRefRepo.ListFoodReferences(ctx)
 }

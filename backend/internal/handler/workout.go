@@ -39,56 +39,44 @@ type DeletedIDResponse struct {
 	ID      string `json:"id"`
 }
 
-// WorkoutHandler serves dashboard summary, workout recommendations, completions, and admin program CRUD.
+// WorkoutHandler serves workout recommendations, exercise library search, completions, and admin program CRUD.
 type WorkoutHandler struct {
-	workoutService   service.WorkoutService
-	dashboardService service.DashboardService
-	validator        *validator.Validate
-	onMutate         func(kind, userID string)
+	workoutService service.WorkoutService
+	validator      *validator.Validate
 }
 
-// NewWorkoutHandler constructs a WorkoutHandler with optional cache invalidation hook.
-func NewWorkoutHandler(
-	workoutService service.WorkoutService,
-	dashboardService service.DashboardService,
-	onMutate func(kind, userID string),
-) *WorkoutHandler {
+// NewWorkoutHandler constructs a WorkoutHandler.
+func NewWorkoutHandler(workoutService service.WorkoutService) *WorkoutHandler {
 	return &WorkoutHandler{
-		workoutService:   workoutService,
-		dashboardService: dashboardService,
-		validator:        validator.New(),
-		onMutate:         onMutate,
+		workoutService: workoutService,
+		validator:      validator.New(),
 	}
 }
 
-// DashboardSummary handles GET /api/v1/dashboard/summary.
-// @Summary Daily dashboard summary and Closed-Loop Insight
-// @Tags Dashboard
+// ListExercises handles GET /api/v1/workouts/exercises with dynamic filters.
+// @Summary Search exercise library
+// @Tags Workouts
 // @Produce json
 // @Security BearerAuth
-// @Param date query string false "Target date (YYYY-MM-DD)"
-// @Success 200 {object} response.Envelope[domain.DashboardSummary]
-// @Router /api/v1/dashboard/summary [get]
-func (h *WorkoutHandler) DashboardSummary(c *gin.Context) {
-	claims, ok := middleware.AuthClaims(c)
-	if !ok {
-		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
-		return
-	}
-	dateISO := c.Query("date")
-	if dateISO == "" {
-		dateISO = time.Now().UTC().Format("2006-01-02")
-	}
-	summary, err := h.dashboardService.GetSummary(c.Request.Context(), claims.UserID, dateISO)
+// @Param muscle_group query string false "Muscle group filter"
+// @Param equipment query string false "Equipment filter"
+// @Param difficulty query string false "Difficulty filter"
+// @Param q query string false "Search query"
+// @Success 200 {object} response.Envelope[[]domain.Exercise]
+// @Router /api/v1/workouts/exercises [get]
+func (h *WorkoutHandler) ListExercises(c *gin.Context) {
+	exercises, err := h.workoutService.ListExercises(c.Request.Context(), domain.ExerciseFilter{
+		MuscleGroup: c.Query("muscle_group"),
+		Equipment:   c.Query("equipment"),
+		Difficulty:  c.Query("difficulty"),
+		Query:       c.Query("q"),
+	})
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			response.Error(c, http.StatusNotFound, "PROFILE_NOT_FOUND", "Complete onboarding to view dashboard summary.", nil)
-			return
-		}
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to load dashboard summary.", nil)
+		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to query exercise library.", nil)
 		return
 	}
-	response.OK(c, http.StatusOK, *summary)
+	c.Header("Cache-Control", "public, max-age=300")
+	response.OK(c, http.StatusOK, exercises)
 }
 
 // GetRecommendation handles GET /api/v1/workouts/recommendations.
@@ -104,7 +92,7 @@ func (h *WorkoutHandler) GetRecommendation(c *gin.Context) {
 		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
 		return
 	}
-	rec, err := h.workoutService.GetRecommendation(c.Request.Context(), claims.UserID, time.Now().UTC())
+	rec, cacheStatus, err := h.workoutService.GetRecommendation(c.Request.Context(), claims.UserID, time.Now().UTC())
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			response.Error(c, http.StatusNotFound, "NOT_FOUND", "Profile or active workout programs not found.", nil)
@@ -113,7 +101,7 @@ func (h *WorkoutHandler) GetRecommendation(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to generate recommendation.", nil)
 		return
 	}
-	response.OK(c, http.StatusOK, *rec)
+	response.OKWithCache(c, http.StatusOK, *rec, cacheStatus)
 }
 
 // ListCompletions handles GET /api/v1/workouts/completions.
@@ -152,9 +140,6 @@ func (h *WorkoutHandler) MarkComplete(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to mark session complete.", nil)
 		return
 	}
-	if h.onMutate != nil {
-		h.onMutate("dashboard", claims.UserID.String())
-	}
 	response.OK(c, http.StatusCreated, *row)
 }
 
@@ -181,9 +166,6 @@ func (h *WorkoutHandler) DeleteCompletion(c *gin.Context) {
 		}
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to delete completion.", nil)
 		return
-	}
-	if h.onMutate != nil {
-		h.onMutate("dashboard", claims.UserID.String())
 	}
 	response.OK(c, http.StatusOK, DeletedIDResponse{Deleted: true, ID: id.String()})
 }
@@ -212,9 +194,6 @@ func (h *WorkoutHandler) CreateProgram(c *gin.Context) {
 	if err := h.workoutService.CreateProgram(c.Request.Context(), &p); err != nil {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to create workout program.", nil)
 		return
-	}
-	if h.onMutate != nil {
-		h.onMutate("workouts", "")
 	}
 	response.OK(c, http.StatusCreated, p)
 }
@@ -249,9 +228,6 @@ func (h *WorkoutHandler) UpdateProgram(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to update workout program.", nil)
 		return
 	}
-	if h.onMutate != nil {
-		h.onMutate("workouts", "")
-	}
 	response.OK(c, http.StatusOK, p)
 }
 
@@ -265,9 +241,6 @@ func (h *WorkoutHandler) DeleteProgram(c *gin.Context) {
 		}
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to delete workout program.", nil)
 		return
-	}
-	if h.onMutate != nil {
-		h.onMutate("workouts", "")
 	}
 	response.OK(c, http.StatusOK, DeletedIDResponse{Deleted: true, ID: id})
 }

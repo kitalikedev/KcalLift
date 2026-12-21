@@ -12,7 +12,6 @@ import (
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
 	"github.com/kitalikedev/kcallift/backend/internal/middleware"
-	"github.com/kitalikedev/kcallift/backend/internal/repository"
 	"github.com/kitalikedev/kcallift/backend/internal/service"
 )
 
@@ -47,25 +46,17 @@ type DeleteMealResponse struct {
 	ID      string `json:"id"`
 }
 
-// MealHandler serves /api/v1/meals and /api/v1/workouts/exercises endpoints.
+// MealHandler serves /api/v1/meals endpoints.
 type MealHandler struct {
-	mealService  service.MealService
-	exerciseRepo repository.ExerciseRepository
-	validator    *validator.Validate
-	onMutate     func(userID, date string)
+	mealService service.MealService
+	validator   *validator.Validate
 }
 
-// NewMealHandler constructs a MealHandler with an optional cache-invalidation hook.
-func NewMealHandler(
-	mealService service.MealService,
-	exerciseRepo repository.ExerciseRepository,
-	onMutate func(userID, date string),
-) *MealHandler {
+// NewMealHandler constructs a MealHandler.
+func NewMealHandler(mealService service.MealService) *MealHandler {
 	return &MealHandler{
-		mealService:  mealService,
-		exerciseRepo: exerciseRepo,
-		validator:    validator.New(),
-		onMutate:     onMutate,
+		mealService: mealService,
+		validator:   validator.New(),
 	}
 }
 
@@ -162,9 +153,6 @@ func (h *MealHandler) Create(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to create meal log.", nil)
 		return
 	}
-	if h.onMutate != nil {
-		h.onMutate(claims.UserID.String(), meal.LoggedDate)
-	}
 	response.OK(c, http.StatusCreated, *meal)
 }
 
@@ -213,9 +201,6 @@ func (h *MealHandler) Update(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to update meal log.", nil)
 		return
 	}
-	if h.onMutate != nil {
-		h.onMutate(claims.UserID.String(), meal.LoggedDate)
-	}
 	response.OK(c, http.StatusOK, *meal)
 }
 
@@ -252,36 +237,7 @@ func (h *MealHandler) Delete(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to delete meal log.", nil)
 		return
 	}
-	if h.onMutate != nil {
-		h.onMutate(claims.UserID.String(), "")
-	}
 	response.OK(c, http.StatusOK, DeleteMealResponse{Deleted: true, ID: mealID.String()})
-}
-
-// ListExercises handles GET /api/v1/workouts/exercises with dynamic filters.
-// @Summary Search exercise library
-// @Tags Workouts
-// @Produce json
-// @Security BearerAuth
-// @Param muscle_group query string false "Muscle group filter"
-// @Param equipment query string false "Equipment filter"
-// @Param difficulty query string false "Difficulty filter"
-// @Param q query string false "Search query"
-// @Success 200 {object} response.Envelope[[]domain.Exercise]
-// @Router /api/v1/workouts/exercises [get]
-func (h *MealHandler) ListExercises(c *gin.Context) {
-	exercises, err := h.exerciseRepo.List(c.Request.Context(), domain.ExerciseFilter{
-		MuscleGroup: c.Query("muscle_group"),
-		Equipment:   c.Query("equipment"),
-		Difficulty:  c.Query("difficulty"),
-		Query:       c.Query("q"),
-	})
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to query exercise library.", nil)
-		return
-	}
-	c.Header("Cache-Control", "public, max-age=300")
-	response.OK(c, http.StatusOK, exercises)
 }
 
 func toSaveMealInput(req SaveMealRequest) service.SaveMealInput {

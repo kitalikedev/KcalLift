@@ -44,15 +44,13 @@ type LogWeightRequest struct {
 type ProfileHandler struct {
 	profileService service.ProfileService
 	validator      *validator.Validate
-	onMutate       func(userID string)
 }
 
-// NewProfileHandler constructs a ProfileHandler with an optional post-mutation hook (e.g., cache invalidation).
-func NewProfileHandler(profileService service.ProfileService, onMutate func(userID string)) *ProfileHandler {
+// NewProfileHandler constructs a ProfileHandler.
+func NewProfileHandler(profileService service.ProfileService) *ProfileHandler {
 	return &ProfileHandler{
 		profileService: profileService,
 		validator:      validator.New(),
-		onMutate:       onMutate,
 	}
 }
 
@@ -131,9 +129,6 @@ func (h *ProfileHandler) Update(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, "TDEE_CALC_ERROR", err.Error(), nil)
 		return
 	}
-	if h.onMutate != nil {
-		h.onMutate(claims.UserID.String())
-	}
 	response.OK(c, http.StatusOK, *profile)
 }
 
@@ -203,9 +198,6 @@ func (h *ProfileHandler) LogWeight(c *gin.Context) {
 		}
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to save weight check-in.", nil)
 		return
-	}
-	if h.onMutate != nil {
-		h.onMutate(claims.UserID.String())
 	}
 	response.OK(c, http.StatusCreated, *res)
 }

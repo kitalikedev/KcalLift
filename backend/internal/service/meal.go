@@ -43,12 +43,13 @@ type MealService interface {
 }
 
 type mealService struct {
-	repo repository.MealRepository
+	repo  repository.MealRepository
+	cache CacheInvalidator
 }
 
-// NewMealService constructs a MealService backed by MealRepository.
-func NewMealService(repo repository.MealRepository) MealService {
-	return &mealService{repo: repo}
+// NewMealService constructs a MealService backed by MealRepository and optional cache invalidation.
+func NewMealService(repo repository.MealRepository, cacheInvalidator CacheInvalidator) MealService {
+	return &mealService{repo: repo, cache: cacheInvalidator}
 }
 
 func (s *mealService) List(ctx context.Context, userID uuid.UUID, filter domain.MealFilter) ([]domain.MealLog, int64, error) {
@@ -92,6 +93,7 @@ func (s *mealService) Create(ctx context.Context, userID uuid.UUID, in SaveMealI
 	if err := s.repo.Create(ctx, meal); err != nil {
 		return nil, err
 	}
+	invalidatePrefix(ctx, s.cache, dashboardCachePrefix(userID.String()))
 	return meal, nil
 }
 
@@ -122,11 +124,16 @@ func (s *mealService) Update(ctx context.Context, userID, mealID uuid.UUID, in S
 	if err := s.repo.UpdateWithItems(ctx, existing); err != nil {
 		return nil, err
 	}
+	invalidatePrefix(ctx, s.cache, dashboardCachePrefix(userID.String()))
 	return existing, nil
 }
 
 func (s *mealService) Delete(ctx context.Context, userID, mealID uuid.UUID) error {
-	return s.repo.DeleteOwned(ctx, userID, mealID)
+	if err := s.repo.DeleteOwned(ctx, userID, mealID); err != nil {
+		return err
+	}
+	invalidatePrefix(ctx, s.cache, dashboardCachePrefix(userID.String()))
+	return nil
 }
 
 func buildMealItems(mealID uuid.UUID, raw []MealItemInput) []domain.MealItem {

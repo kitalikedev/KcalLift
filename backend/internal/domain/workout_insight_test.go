@@ -37,7 +37,6 @@ func TestClosedLoopInsightEngine(t *testing.T) {
 	}
 
 	insight := engine.Generate(
-		Profile{},
 		TrainingContext{IsTrainingDay: true, SessionTitle: "Upper Body A"},
 		600,
 		38,
@@ -50,7 +49,7 @@ func TestClosedLoopInsightEngine(t *testing.T) {
 		t.Fatalf("expected top protein foods, got %+v", insight.Suggestions)
 	}
 
-	hit := engine.Generate(Profile{}, TrainingContext{IsTrainingDay: false}, 400, -5, foods)
+	hit := engine.Generate(TrainingContext{IsTrainingDay: false}, 400, -5, foods)
 	if hit.Headline != "Rest Day" || !strings.Contains(hit.Detail, "target hit") {
 		t.Fatalf("unexpected rest day target hit insight: %+v", hit)
 	}

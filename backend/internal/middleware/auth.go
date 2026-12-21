@@ -9,8 +9,12 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
-	"github.com/kitalikedev/kcallift/backend/internal/service"
 )
+
+// AccessTokenVerifier validates a raw Bearer JWT and returns its verified claims.
+type AccessTokenVerifier interface {
+	VerifyAccessToken(tokenStr string) (*domain.AuthClaims, error)
+}
 
 const (
 	AuthClaimsContextKey = "auth_claims"
@@ -29,7 +33,7 @@ func AuthClaims(c *gin.Context) (*domain.AuthClaims, bool) {
 }
 
 // RequireAuth validates the Bearer access token and attaches verified claims to context.
-func RequireAuth(tokenMgr *service.TokenManager) gin.HandlerFunc {
+func RequireAuth(verifier AccessTokenVerifier) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := strings.TrimSpace(c.GetHeader("Authorization"))
 		parts := strings.SplitN(authHeader, " ", 2)
@@ -38,7 +42,7 @@ func RequireAuth(tokenMgr *service.TokenManager) gin.HandlerFunc {
 			c.Abort()
 			return
 		}
-		claims, err := tokenMgr.VerifyAccessToken(strings.TrimSpace(parts[1]))
+		claims, err := verifier.VerifyAccessToken(strings.TrimSpace(parts[1]))
 		if err != nil {
 			response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Invalid or expired access token.", nil)
 			c.Abort()

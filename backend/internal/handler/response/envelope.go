@@ -45,10 +45,16 @@ func RequestID(c *gin.Context) string {
 
 // OK writes a success JSON envelope.
 func OK[T any](c *gin.Context, status int, data T) {
+	OKWithCache(c, status, data, "")
+}
+
+// OKWithCache writes a success JSON envelope with optional cache status metadata ("HIT" or "MISS").
+func OKWithCache[T any](c *gin.Context, status int, data T, cacheStatus string) {
 	c.JSON(status, Envelope[T]{
 		Data: &data,
 		Meta: Meta{
 			RequestID: RequestID(c),
+			Cache:     cacheStatus,
 		},
 		Error: nil,
 	})
