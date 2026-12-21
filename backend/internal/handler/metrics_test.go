@@ -57,4 +57,18 @@ func TestMetricsAndAdminGuardedPprof(t *testing.T) {
 	if recAdmin.Code != http.StatusOK {
 		t.Fatalf("expected 200 admin pprof, got %d", recAdmin.Code)
 	}
+
+	// Typed-nil observability.Metrics must not panic and renders zero exposition safely.
+	var typedNil *observability.Metrics
+	rNil := NewRouter(RouterDeps{
+		Logger:         logger,
+		AllowedOrigins: []string{"http://localhost:3000"},
+		HealthHandler:  NewHealthHandler(healthSvc),
+		Metrics:        typedNil,
+	})
+	recNil := httptest.NewRecorder()
+	rNil.ServeHTTP(recNil, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	if recNil.Code != http.StatusOK || !strings.Contains(recNil.Body.String(), "http_requests_total 0") {
+		t.Fatalf("unexpected typed-nil /metrics response: %d %s", recNil.Code, recNil.Body.String())
+	}
 }

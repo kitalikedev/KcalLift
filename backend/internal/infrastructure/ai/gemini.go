@@ -13,6 +13,30 @@ import (
 
 const geminiModel = "gemini-2.5-flash"
 
+var mealAnalysisSchema = &genai.Schema{
+	Type: genai.TypeObject,
+	Properties: map[string]*genai.Schema{
+		"suggested_title": {Type: genai.TypeString},
+		"confidence":      {Type: genai.TypeString, Enum: []string{"high", "medium", "low"}},
+		"items": {
+			Type: genai.TypeArray,
+			Items: &genai.Schema{
+				Type: genai.TypeObject,
+				Properties: map[string]*genai.Schema{
+					"name":         {Type: genai.TypeString},
+					"portion_text": {Type: genai.TypeString},
+					"calories":     {Type: genai.TypeInteger},
+					"protein_g":    {Type: genai.TypeNumber},
+					"carbs_g":      {Type: genai.TypeNumber},
+					"fat_g":        {Type: genai.TypeNumber},
+				},
+				Required: []string{"name", "portion_text", "calories", "protein_g", "carbs_g", "fat_g"},
+			},
+		},
+	},
+	Required: []string{"suggested_title", "confidence", "items"},
+}
+
 // GeminiAnalyzer invokes Gemini 2.5 Flash using a reused google.golang.org/genai SDK client.
 type GeminiAnalyzer struct {
 	apiKey string
@@ -25,13 +49,14 @@ func NewGeminiAnalyzer(apiKey string) *GeminiAnalyzer {
 	return &GeminiAnalyzer{apiKey: strings.TrimSpace(apiKey)}
 }
 
-func (g *GeminiAnalyzer) getClient(ctx context.Context) (*genai.Client, error) {
+func (g *GeminiAnalyzer) getClient() (*genai.Client, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.client != nil {
 		return g.client, nil
 	}
-	client, err := genai.NewClient(ctx, &genai.ClientConfig{
+	// Use background context so singleton initialization never inherits the first request's timeout.
+	client, err := genai.NewClient(context.Background(), &genai.ClientConfig{
 		APIKey:  g.apiKey,
 		Backend: genai.BackendGeminiAPI,
 	})
@@ -48,7 +73,7 @@ func (g *GeminiAnalyzer) Analyze(ctx context.Context, in domain.AnalyzeMealInput
 		return domain.AnalyzeMealResult{}, fmt.Errorf("GEMINI_API_KEY is not configured")
 	}
 
-	client, err := g.getClient(ctx)
+	client, err := g.getClient()
 	if err != nil {
 		return domain.AnalyzeMealResult{}, err
 	}
@@ -63,37 +88,13 @@ func (g *GeminiAnalyzer) Analyze(ctx context.Context, in domain.AnalyzeMealInput
 		parts = append(parts, genai.NewPartFromBytes(in.ImageBytes, in.MimeType))
 	}
 
-	schema := &genai.Schema{
-		Type: genai.TypeObject,
-		Properties: map[string]*genai.Schema{
-			"suggested_title": {Type: genai.TypeString},
-			"confidence":      {Type: genai.TypeString, Enum: []string{"high", "medium", "low"}},
-			"items": {
-				Type: genai.TypeArray,
-				Items: &genai.Schema{
-					Type: genai.TypeObject,
-					Properties: map[string]*genai.Schema{
-						"name":         {Type: genai.TypeString},
-						"portion_text": {Type: genai.TypeString},
-						"calories":     {Type: genai.TypeInteger},
-						"protein_g":    {Type: genai.TypeNumber},
-						"carbs_g":      {Type: genai.TypeNumber},
-						"fat_g":        {Type: genai.TypeNumber},
-					},
-					Required: []string{"name", "portion_text", "calories", "protein_g", "carbs_g", "fat_g"},
-				},
-			},
-		},
-		Required: []string{"suggested_title", "confidence", "items"},
-	}
-
 	resp, err := client.Models.GenerateContent(
 		ctx,
 		geminiModel,
 		[]*genai.Content{genai.NewContentFromParts(parts, genai.RoleUser)},
 		&genai.GenerateContentConfig{
 			ResponseMIMEType: "application/json",
-			ResponseSchema:   schema,
+			ResponseSchema:   mealAnalysisSchema,
 		},
 	)
 	if err != nil {

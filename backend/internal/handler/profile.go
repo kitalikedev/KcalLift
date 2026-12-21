@@ -1,12 +1,10 @@
 package handler
 
 import (
-	"errors"
 	"net/http"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
-	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
 	"github.com/kitalikedev/kcallift/backend/internal/service"
 )
@@ -63,7 +61,11 @@ func (h *ProfileHandler) Get(c *gin.Context) {
 	}
 	profile, err := h.profileService.Get(c.Request.Context(), claims.UserID)
 	if err != nil {
-		writeDomainError(c, err, "PROFILE_NOT_FOUND", "Profile has not been initialized yet.", "", "Unable to load profile.")
+		writeDomainError(c, err, domainErrorOpts{
+			notFoundCode: "PROFILE_NOT_FOUND",
+			notFoundMsg:  "Profile has not been initialized yet.",
+			internalMsg:  "Unable to load profile.",
+		})
 		return
 	}
 	c.Header("Cache-Control", "private, max-age=60")
@@ -109,11 +111,10 @@ func (h *ProfileHandler) Update(c *gin.Context) {
 		TargetFatG:          req.TargetFatG,
 	})
 	if err != nil {
-		if errors.Is(err, domain.ErrValidation) {
-			response.Error(c, http.StatusBadRequest, "TDEE_CALC_ERROR", err.Error(), nil)
-			return
-		}
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to save profile.", nil)
+		writeDomainError(c, err, domainErrorOpts{
+			validationCode: "TDEE_CALC_ERROR",
+			internalMsg:    "Unable to save profile.",
+		})
 		return
 	}
 	response.OK(c, http.StatusOK, *profile)
@@ -167,7 +168,11 @@ func (h *ProfileHandler) LogWeight(c *gin.Context) {
 		Note:       req.Note,
 	})
 	if err != nil {
-		writeDomainError(c, err, "PROFILE_NOT_FOUND", "Complete profile onboarding before logging weight.", "", "Unable to save weight check-in.")
+		writeDomainError(c, err, domainErrorOpts{
+			notFoundCode: "PROFILE_NOT_FOUND",
+			notFoundMsg:  "Complete profile onboarding before logging weight.",
+			internalMsg:  "Unable to save weight check-in.",
+		})
 		return
 	}
 	response.OK(c, http.StatusCreated, *res)

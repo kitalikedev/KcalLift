@@ -42,7 +42,7 @@ type WorkoutService interface {
 
 type workoutService struct {
 	workoutRepo  repository.WorkoutRepository
-	profileRepo  DashboardProfileReader
+	profileRepo  ProfileReader
 	exerciseRepo ExerciseReader
 	scorer       domain.WorkoutScorer
 	cache        CacheStore
@@ -51,7 +51,7 @@ type workoutService struct {
 // NewWorkoutService constructs a WorkoutService.
 func NewWorkoutService(
 	workoutRepo repository.WorkoutRepository,
-	profileRepo DashboardProfileReader,
+	profileRepo ProfileReader,
 	exerciseRepo ExerciseReader,
 	scorer domain.WorkoutScorer,
 	cacheStore CacheStore,
@@ -133,8 +133,7 @@ func (s *workoutService) MarkComplete(ctx context.Context, userID uuid.UUID, pro
 	if err := s.workoutRepo.UpsertCompletion(ctx, c); err != nil {
 		return nil, err
 	}
-	invalidatePrefix(ctx, s.cache, dashboardCachePrefix(userID.String()))
-	invalidatePrefix(ctx, s.cache, workoutRecUserPrefix(userID.String()))
+	invalidateUserCaches(ctx, s.cache, userID)
 	return c, nil
 }
 
@@ -142,8 +141,7 @@ func (s *workoutService) RemoveCompletion(ctx context.Context, userID, completio
 	if err := s.workoutRepo.DeleteCompletionOwned(ctx, userID, completionID); err != nil {
 		return err
 	}
-	invalidatePrefix(ctx, s.cache, dashboardCachePrefix(userID.String()))
-	invalidatePrefix(ctx, s.cache, workoutRecUserPrefix(userID.String()))
+	invalidateUserCaches(ctx, s.cache, userID)
 	return nil
 }
 
@@ -157,8 +155,7 @@ func (s *workoutService) CreateProgram(ctx context.Context, p *domain.WorkoutPro
 	if err := s.workoutRepo.CreateProgram(ctx, p); err != nil {
 		return err
 	}
-	invalidatePrefix(ctx, s.cache, "workout:")
-	invalidatePrefix(ctx, s.cache, "dashboard:")
+	invalidateWorkoutCaches(ctx, s.cache)
 	return nil
 }
 
@@ -168,8 +165,7 @@ func (s *workoutService) UpdateProgram(ctx context.Context, p *domain.WorkoutPro
 	if err := s.workoutRepo.UpdateProgram(ctx, p); err != nil {
 		return err
 	}
-	invalidatePrefix(ctx, s.cache, "workout:")
-	invalidatePrefix(ctx, s.cache, "dashboard:")
+	invalidateWorkoutCaches(ctx, s.cache)
 	return nil
 }
 
@@ -177,7 +173,6 @@ func (s *workoutService) DeleteProgram(ctx context.Context, id string) error {
 	if err := s.workoutRepo.DeleteProgram(ctx, id); err != nil {
 		return err
 	}
-	invalidatePrefix(ctx, s.cache, "workout:")
-	invalidatePrefix(ctx, s.cache, "dashboard:")
+	invalidateWorkoutCaches(ctx, s.cache)
 	return nil
 }

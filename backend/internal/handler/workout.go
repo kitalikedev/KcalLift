@@ -79,7 +79,11 @@ func (h *WorkoutHandler) GetRecommendation(c *gin.Context) {
 	}
 	rec, cacheStatus, err := h.workoutService.GetRecommendation(c.Request.Context(), claims.UserID, time.Now().UTC())
 	if err != nil {
-		writeDomainError(c, err, "NOT_FOUND", "Profile or active workout programs not found.", "", "Unable to generate recommendation.")
+		writeDomainError(c, err, domainErrorOpts{
+			notFoundCode: "NOT_FOUND",
+			notFoundMsg:  "Profile or active workout programs not found.",
+			internalMsg:  "Unable to generate recommendation.",
+		})
 		return
 	}
 	response.OKWithCache(c, http.StatusOK, *rec, cacheStatus)
@@ -128,7 +132,12 @@ func (h *WorkoutHandler) DeleteCompletion(c *gin.Context) {
 		return
 	}
 	if err := h.workoutService.RemoveCompletion(c.Request.Context(), claims.UserID, id); err != nil {
-		writeDomainError(c, err, "NOT_FOUND", "Completion record not found.", "You do not own this completion record.", "Unable to delete completion.")
+		writeDomainError(c, err, domainErrorOpts{
+			notFoundCode: "NOT_FOUND",
+			notFoundMsg:  "Completion record not found.",
+			forbiddenMsg: "You do not own this completion record.",
+			internalMsg:  "Unable to delete completion.",
+		})
 		return
 	}
 	response.OK(c, http.StatusOK, DeletedIDResponse{Deleted: true, ID: id.String()})
@@ -150,19 +159,21 @@ func (h *WorkoutHandler) CreateProgram(c *gin.Context) {
 
 // UpdateProgram handles PUT /api/v1/workouts/programs/:id (admin scope only).
 func (h *WorkoutHandler) UpdateProgram(c *gin.Context) {
-	var req UpsertProgramRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, http.StatusBadRequest, "INVALID_JSON", "Invalid request body.", nil)
+	req, ok := bindJSON[UpsertProgramRequest](c)
+	if !ok {
 		return
 	}
 	req.ID = c.Param("id")
-	if fields := validateStructFields(req); len(fields) > 0 {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Please fix the highlighted fields.", fields)
+	if !validateRequest(c, *req) {
 		return
 	}
-	p := toDomainProgram(req)
+	p := toDomainProgram(*req)
 	if err := h.workoutService.UpdateProgram(c.Request.Context(), &p); err != nil {
-		writeDomainError(c, err, "NOT_FOUND", "Workout program not found.", "", "Unable to update workout program.")
+		writeDomainError(c, err, domainErrorOpts{
+			notFoundCode: "NOT_FOUND",
+			notFoundMsg:  "Workout program not found.",
+			internalMsg:  "Unable to update workout program.",
+		})
 		return
 	}
 	response.OK(c, http.StatusOK, p)
@@ -172,7 +183,11 @@ func (h *WorkoutHandler) UpdateProgram(c *gin.Context) {
 func (h *WorkoutHandler) DeleteProgram(c *gin.Context) {
 	id := c.Param("id")
 	if err := h.workoutService.DeleteProgram(c.Request.Context(), id); err != nil {
-		writeDomainError(c, err, "NOT_FOUND", "Workout program not found.", "", "Unable to delete workout program.")
+		writeDomainError(c, err, domainErrorOpts{
+			notFoundCode: "NOT_FOUND",
+			notFoundMsg:  "Workout program not found.",
+			internalMsg:  "Unable to delete workout program.",
+		})
 		return
 	}
 	response.OK(c, http.StatusOK, DeletedIDResponse{Deleted: true, ID: id})

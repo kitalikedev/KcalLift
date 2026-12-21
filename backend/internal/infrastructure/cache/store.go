@@ -7,15 +7,7 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// Store abstracts shared caching and atomic fixed-window rate counters.
-type Store interface {
-	Get(ctx context.Context, key string) (string, bool)
-	Set(ctx context.Context, key, value string, ttl time.Duration)
-	DeleteByPrefix(ctx context.Context, prefix string)
-	IncrWithTTL(ctx context.Context, key string, ttl time.Duration) int64
-}
-
-// RedisStore implements Store backed by Redis 7 (fails open cleanly on outages).
+// RedisStore implements Redis-backed caching and rate limiting (fails open cleanly on outages).
 type RedisStore struct {
 	client *redis.Client
 }
@@ -69,7 +61,8 @@ func (r *RedisStore) IncrWithTTL(ctx context.Context, key string, ttl time.Durat
 	}
 	pipe := r.client.Pipeline()
 	incr := pipe.Incr(ctx, key)
-	pipe.Expire(ctx, key, ttl)
+	// ExpireNX aligns Redis with fixed-window counters by setting TTL only on the initial key creation.
+	pipe.ExpireNX(ctx, key, ttl)
 	if _, err := pipe.Exec(ctx); err != nil {
 		return 1
 	}

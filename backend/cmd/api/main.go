@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/kitalikedev/kcallift/backend/internal/config"
@@ -153,6 +152,5 @@ func main() {
 		logger.Error("server_shutdown_error", "error", err)
 		os.Exit(1)
 	}
-	time.Sleep(50 * time.Millisecond)
 	logger.Info("server_stopped")
 }

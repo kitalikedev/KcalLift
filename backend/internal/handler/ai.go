@@ -52,7 +52,8 @@ func (h *AIHandler) AnalyzeMeal(c *gin.Context) {
 	ct := strings.ToLower(c.GetHeader("Content-Type"))
 	if strings.HasPrefix(ct, "multipart/form-data") {
 		if err := c.Request.ParseMultipartForm(maxMultipartBodyBytes); err != nil {
-			if strings.Contains(strings.ToLower(err.Error()), "too large") {
+			var maxBytesErr *http.MaxBytesError
+			if errors.As(err, &maxBytesErr) {
 				response.Error(c, http.StatusRequestEntityTooLarge, "FILE_TOO_LARGE", "Meal upload exceeds 5MB limit.", nil)
 				return
 			}
@@ -73,9 +74,8 @@ func (h *AIHandler) AnalyzeMeal(c *gin.Context) {
 			in.ImageBytes = data
 		}
 	} else {
-		var req AnalyzeNoteJSONRequest
-		if err := c.ShouldBindJSON(&req); err != nil {
-			response.Error(c, http.StatusBadRequest, "INVALID_JSON", "Invalid request body.", nil)
+		req, ok := bindJSON[AnalyzeNoteJSONRequest](c)
+		if !ok {
 			return
 		}
 		in.Note = domain.SanitizeText(req.Note)
@@ -89,11 +89,10 @@ func (h *AIHandler) AnalyzeMeal(c *gin.Context) {
 
 	res, err := h.aiService.AnalyzeMeal(c.Request.Context(), claims.UserID, in)
 	if err != nil {
-		if errors.Is(err, domain.ErrValidation) {
-			response.Error(c, http.StatusBadRequest, "INVALID_IMAGE", err.Error(), nil)
-			return
-		}
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to analyze meal.", nil)
+		writeDomainError(c, err, domainErrorOpts{
+			validationCode: "INVALID_IMAGE",
+			internalMsg:    "Unable to analyze meal.",
+		})
 		return
 	}
 	response.OK(c, http.StatusOK, *res)

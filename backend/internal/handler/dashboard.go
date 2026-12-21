@@ -2,7 +2,6 @@ package handler
 
 import (
 	"net/http"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
@@ -32,13 +31,13 @@ func (h *DashboardHandler) Summary(c *gin.Context) {
 	if !ok {
 		return
 	}
-	dateISO := c.Query("date")
-	if dateISO == "" {
-		dateISO = time.Now().UTC().Format("2006-01-02")
-	}
-	summary, cacheStatus, err := h.dashboardService.GetSummary(c.Request.Context(), claims.UserID, dateISO)
+	summary, cacheStatus, err := h.dashboardService.GetSummary(c.Request.Context(), claims.UserID, c.Query("date"))
 	if err != nil {
-		writeDomainError(c, err, "PROFILE_NOT_FOUND", "Complete onboarding to view dashboard summary.", "", "Unable to load dashboard summary.")
+		writeDomainError(c, err, domainErrorOpts{
+			notFoundCode: "PROFILE_NOT_FOUND",
+			notFoundMsg:  "Complete onboarding to view dashboard summary.",
+			internalMsg:  "Unable to load dashboard summary.",
+		})
 		return
 	}
 	response.OKWithCache(c, http.StatusOK, *summary, cacheStatus)

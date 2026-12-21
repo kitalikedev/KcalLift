@@ -163,4 +163,31 @@ func TestProfileAndWeightsFlow(t *testing.T) {
 	if recList.Code != http.StatusOK {
 		t.Fatalf("expected 200 on weights list, got %d", recList.Code)
 	}
+
+	// Domain validation error surfaced by service maps to 400 rather than 500
+	badCalcSvc := service.NewProfileService(&validationWeightRepo{}, nil, cacheStore)
+	rVal := NewRouter(RouterDeps{
+		Logger:         logger,
+		AllowedOrigins: []string{"http://localhost:3000"},
+		HealthHandler:  NewHealthHandler(healthSvc),
+		ProfileHandler: NewProfileHandler(badCalcSvc),
+		TokenManager:   tm,
+	})
+	recErr := doJSON(rVal, http.MethodPost, "/api/v1/weights", map[string]any{
+		"weight_kg":   72.0,
+		"logged_date": "2026-12-20",
+	}, hdr)
+	if recErr.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 VALIDATION_ERROR on LogWeight validation failure, got %d body=%s", recErr.Code, recErr.Body.String())
+	}
+}
+
+type validationWeightRepo struct{ memProfileRepo }
+
+func (v *validationWeightRepo) LogWeightWithProfileUpdate(
+	_ context.Context,
+	_ *domain.WeightLog,
+	_ func(p *domain.Profile, weightKG float64) error,
+) (*domain.WeightLog, *domain.Profile, error) {
+	return nil, nil, domain.ErrValidation
 }
