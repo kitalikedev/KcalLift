@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
+import { useAsyncResource, useFilterState } from "@/hooks/useAsyncResource";
 import { showToast } from "@/hooks/useToast";
 import { formatIsoDate, getOffsetIsoDate } from "@/lib/date";
 import { kcalliftApi } from "@/services/api";
@@ -46,30 +47,20 @@ function rangeBounds(range: CalorieRangeFilter): {
 
 export function useDashboard() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [filters, setFilters] = useState<DashboardFilters>(DEFAULT_FILTERS);
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
-  const [meals, setMeals] = useState<MealLog[]>([]);
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const { filters, updateFilter, clearFilters } =
+    useFilterState<DashboardFilters>(DEFAULT_FILTERS);
   const [isMutating, setIsMutating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [refreshTick, setRefreshTick] = useState(0);
-  const hasLoadedRef = useRef(false);
 
-  const reload = useCallback(() => {
-    setRefreshTick((t) => t + 1);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
+  const {
+    data,
+    isInitialLoading,
+    isRefreshing,
+    error,
+    setError,
+    reload,
+  } = useAsyncResource<{ summary: DashboardSummary | null; meals: MealLog[] }>(
+    async () => {
       const resolvedDate = selectedDate ?? formatIsoDate();
-      if (hasLoadedRef.current) {
-        setIsRefreshing(true);
-      } else {
-        setIsInitialLoading(true);
-      }
-      setError(null);
       const bounds = rangeBounds(filters.calorieRange);
       const [sumRes, mealsRes] = await Promise.all([
         kcalliftApi.dashboard.getSummary(resolvedDate),
@@ -81,26 +72,13 @@ export function useDashboard() {
           to: filters.dateScope === "selected_day" ? resolvedDate : undefined,
         }),
       ]);
-
-      if (cancelled) return;
-      if (sumRes.error) {
-        setError(sumRes.error.message);
-      } else if (mealsRes.error) {
-        setError(mealsRes.error.message);
-      } else {
-        hasLoadedRef.current = true;
-        setSummary(sumRes.data);
-        setMeals(mealsRes.data);
-      }
-      setIsInitialLoading(false);
-      setIsRefreshing(false);
-    }
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedDate, filters, refreshTick]);
+      if (sumRes.error) return { error: sumRes.error.message };
+      if (mealsRes.error) return { error: mealsRes.error.message };
+      return { data: { summary: sumRes.data, meals: mealsRes.data } };
+    },
+    { summary: null, meals: [] },
+    [selectedDate, filters],
+  );
 
   const shiftDate = useCallback((days: number) => {
     setSelectedDate((current) => {
@@ -112,17 +90,6 @@ export function useDashboard() {
 
   const goToToday = useCallback(() => {
     setSelectedDate(null);
-  }, []);
-
-  const updateFilter = useCallback(
-    <K extends keyof DashboardFilters>(key: K, value: DashboardFilters[K]) => {
-      setFilters((prev) => ({ ...prev, [key]: value }));
-    },
-    [],
-  );
-
-  const clearFilters = useCallback(() => {
-    setFilters(DEFAULT_FILTERS);
   }, []);
 
   const quickAddFood = useCallback(
@@ -157,7 +124,7 @@ export function useDashboard() {
         }
         showToast({
           title: `Added ${food.name}`,
-          description: `+${food.calories_per_serving} kcal • +${food.protein_g}g protein synced to today.`,
+          description: `+${food.calories_per_serving} kcal • +${food.protein_g}g protein synced to ${selectedDate ?? "today"}.`,
           tone: "success",
         });
         reload();
@@ -165,14 +132,14 @@ export function useDashboard() {
         setIsMutating(false);
       }
     },
-    [reload, selectedDate],
+    [reload, selectedDate, setError],
   );
 
   const updateMealTitleOrPortion = useCallback(
     async (id: string, title: string, portionMultiplier: number) => {
       setIsMutating(true);
       try {
-        const target = meals.find((m) => m.id === id);
+        const target = data.meals.find((m) => m.id === id);
         if (!target) return;
         const res = await kcalliftApi.meals.updateTitleOrPortion(
           target,
@@ -193,7 +160,7 @@ export function useDashboard() {
         setIsMutating(false);
       }
     },
-    [meals, reload],
+    [data.meals, reload, setError],
   );
 
   const deleteMeal = useCallback(
@@ -215,7 +182,7 @@ export function useDashboard() {
         setIsMutating(false);
       }
     },
-    [reload],
+    [reload, setError],
   );
 
   const hasActiveFilters =
@@ -229,8 +196,8 @@ export function useDashboard() {
     isToday: selectedDate === null,
     filters,
     hasActiveFilters,
-    summary,
-    meals,
+    summary: data.summary,
+    meals: data.meals,
     isInitialLoading,
     isRefreshing,
     isMutating,

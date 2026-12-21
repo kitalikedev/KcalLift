@@ -40,6 +40,5 @@ export function useProfileTargets() {
 
   return {
     profile,
-    isLoading: profile === null,
   };
 }
