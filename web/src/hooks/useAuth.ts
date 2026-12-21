@@ -104,7 +104,6 @@ export function useAuth() {
     isDemoLoading,
     formError,
     fieldErrors,
-    clearErrors,
     login,
     loginDemo,
     signup,

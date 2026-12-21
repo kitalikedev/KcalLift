@@ -33,3 +33,5 @@ export function createApiEnvelopeSchema<T extends z.ZodTypeAny>(dataSchema: T) {
     }),
   ]);
 }
+
+export const rawApiEnvelopeSchema = createApiEnvelopeSchema(z.unknown());

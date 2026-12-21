@@ -3,3 +3,4 @@ export * from "./envelope";
 export * from "./meal";
 export * from "./onboarding";
 export * from "./profile";
+export * from "./workout";

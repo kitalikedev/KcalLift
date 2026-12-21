@@ -35,15 +35,5 @@ export const createWeightLogSchema = z.object({
   note: z.string().trim().max(120, "Note must be 120 characters or fewer.").default(""),
 });
 
-export const exerciseFilterSchema = z.object({
-  q: z.string().trim().max(80).default(""),
-  muscle_group: z
-    .enum(["all", "chest", "back", "legs", "shoulders", "arms", "core"])
-    .default("all"),
-  equipment: equipmentSchema.or(z.literal("all")).default("all"),
-  difficulty: experienceLevelSchema.or(z.literal("all")).default("all"),
-});
-
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type CreateWeightLogInput = z.infer<typeof createWeightLogSchema>;
-export type ExerciseFilterInput = z.infer<typeof exerciseFilterSchema>;

@@ -14,8 +14,8 @@ import {
   createMealSchema,
   type MealItemInput,
 } from "@/lib/validators";
+import { formatIsoDate } from "@/lib/date";
 import { kcalliftApi } from "@/services/api";
-import { formatIsoDate } from "@/services/mock/seed";
 import type { AiConfidence, MealType } from "@/types/api";
 
 export type EditableMealItem = Omit<MealItemInput, "sort_order"> & {
@@ -82,7 +82,7 @@ export function useMealLogger() {
   }, []);
 
   const analyze = useCallback(
-    async (options?: { simulateError?: boolean; forceFallback?: boolean }) => {
+    async (options?: { forceFallback?: boolean }) => {
       setAnalyzeError(null);
       setSaveError(null);
 
@@ -103,8 +103,8 @@ export function useMealLogger() {
         const res = await kcalliftApi.meals.analyzeMeal({
           note: parsed.data.note,
           hasImage: parsed.data.hasImage,
+          imageBlob: compressedPhoto?.file,
           forceDemoFallback: options?.forceFallback ?? demoMode,
-          simulateError: options?.simulateError ?? false,
         });
 
         if (analyzeSeqRef.current !== seq) {
@@ -286,7 +286,6 @@ export function useMealLogger() {
     cancelAnalyze,
     enterManualMode,
     reviewOpen,
-    setReviewOpen,
     title,
     setTitle,
     confidence,

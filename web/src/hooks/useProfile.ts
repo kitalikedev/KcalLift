@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { notifyProfileUpdated } from "@/hooks/useProfileTargets";
 import { showToast } from "@/hooks/useToast";
 import { createWeightLogSchema, updateProfileSchema } from "@/lib/validators";
+import { formatIsoDate } from "@/lib/date";
 import { kcalliftApi } from "@/services/api";
-import { formatIsoDate } from "@/services/mock/seed";
 import type { UserProfile, WeightLog } from "@/types/api";
 
 export function useProfile() {
