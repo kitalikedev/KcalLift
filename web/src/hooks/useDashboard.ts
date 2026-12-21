@@ -183,22 +183,11 @@ export function useDashboard() {
       try {
         const target = meals.find((m) => m.id === id);
         if (!target) return;
-        const baseScale = target.portion_multiplier > 0 ? target.portion_multiplier : 1;
-        const normalizedItems = target.items.map((item, idx) => ({
-          food_ref_id: item.food_ref_id,
-          name: item.name,
-          portion_text: item.portion_text,
-          calories: Math.round(item.calories / baseScale),
-          protein_g: Math.round((item.protein_g / baseScale) * 10) / 10,
-          carbs_g: Math.round((item.carbs_g / baseScale) * 10) / 10,
-          fat_g: Math.round((item.fat_g / baseScale) * 10) / 10,
-          sort_order: idx,
-        }));
-        const res = await kcalliftApi.meals.update(id, {
+        const res = await kcalliftApi.meals.updateTitleOrPortion(
+          target,
           title,
-          portion_multiplier: portionMultiplier,
-          items: normalizedItems,
-        });
+          portionMultiplier,
+        );
         if (res.error) {
           setError(res.error.message);
           return;

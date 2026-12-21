@@ -25,6 +25,11 @@ import type {
   SignupInput,
   UpdateProfileInput,
 } from "@/lib/validators";
+import {
+  buildMealTitleOrPortionPatch,
+  type AnalyzeMealRequest,
+  type KcalLiftApi,
+} from "../contract";
 import { formatIsoDate, getOffsetIsoDate, getWeekStartIso } from "@/lib/date";
 import {
   DEMO_USER_ID,
@@ -268,7 +273,7 @@ async function simulateDelay(ms = 60): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export const mockAdapter = {
+export const mockAdapter: KcalLiftApi = {
   auth: {
     async login(input: LoginInput): Promise<ApiEnvelope<AuthSession>> {
       await simulateDelay();
@@ -367,11 +372,6 @@ export const mockAdapter = {
       const store = readStore();
       writeStore({ ...store, session: null });
       return ok({ logged_out: true });
-    },
-
-    async getSession(): Promise<ApiEnvelope<AuthSession | null>> {
-      const store = readStore();
-      return ok(store.session, { cache: "HIT" });
     },
   },
 
@@ -742,6 +742,17 @@ export const mockAdapter = {
       return ok(updated);
     },
 
+    async updateTitleOrPortion(
+      meal: MealLog,
+      title: string,
+      portionMultiplier: number,
+    ): Promise<ApiEnvelope<MealLog>> {
+      return mockAdapter.meals.update(
+        meal.id,
+        buildMealTitleOrPortionPatch(meal, title, portionMultiplier),
+      );
+    },
+
     async remove(id: string): Promise<ApiEnvelope<{ deleted_id: string }>> {
       await simulateDelay();
       const store = readStore();
@@ -756,20 +767,8 @@ export const mockAdapter = {
       return ok({ deleted_id: id });
     },
 
-    async analyzeMeal(input: {
-      note: string;
-      hasImage: boolean;
-      forceDemoFallback?: boolean;
-      simulateError?: boolean;
-    }): Promise<ApiEnvelope<AnalyzeMealResult>> {
+    async analyzeMeal(input: AnalyzeMealRequest): Promise<ApiEnvelope<AnalyzeMealResult>> {
       await simulateDelay(180);
-      if (input.simulateError) {
-        return fail(
-          "UPSTREAM_UNAVAILABLE",
-          "AI analysis could not reach the upstream model. Your input was preserved.",
-        );
-      }
-
       const lower = input.note.toLowerCase();
       const isFallback = Boolean(input.forceDemoFallback || lower.includes("timeout"));
 

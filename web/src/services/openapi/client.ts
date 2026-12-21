@@ -1,6 +1,8 @@
+import { rawApiEnvelopeSchema } from "@/lib/validators/envelope";
 import type { ApiEnvelope } from "@/types/api";
 
 const TOKEN_STORAGE_KEY = "kcallift_access_token";
+const REFRESH_TOKEN_STORAGE_KEY = "kcallift_refresh_token";
 
 export type OpenApiClientConfig = {
   baseUrl: string;
@@ -33,6 +35,32 @@ export function writeAccessToken(token: string | null): void {
   }
 }
 
+export function readRefreshToken(): string | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  try {
+    return window.localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function writeRefreshToken(token: string | null): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+  try {
+    if (token) {
+      window.localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota or private-mode restrictions.
+  }
+}
+
 function makeFallbackError<T>(code: string, message: string): ApiEnvelope<T> {
   return {
     data: null,
@@ -42,10 +70,7 @@ function makeFallbackError<T>(code: string, message: string): ApiEnvelope<T> {
 }
 
 function isApiEnvelope<T>(value: unknown): value is ApiEnvelope<T> {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-  return "data" in value && "meta" in value && "error" in value;
+  return rawApiEnvelopeSchema.safeParse(value).success;
 }
 
 export function createOpenApiClient(config: OpenApiClientConfig) {
@@ -113,6 +138,11 @@ export function createOpenApiClient(config: OpenApiClientConfig) {
         method: "POST",
         body: body !== undefined ? JSON.stringify(body) : undefined,
       }),
+    postForm: <T>(path: string, body: FormData) =>
+      request<T>(path, {
+        method: "POST",
+        body,
+      }),
     put: <T>(path: string, body?: unknown) =>
       request<T>(path, {
         method: "PUT",
@@ -121,3 +151,5 @@ export function createOpenApiClient(config: OpenApiClientConfig) {
     del: <T>(path: string) => request<T>(path, { method: "DELETE" }),
   };
 }
+
+export type OpenApiClient = ReturnType<typeof createOpenApiClient>;
