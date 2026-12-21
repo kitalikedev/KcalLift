@@ -7,8 +7,15 @@ import {
   CardHeader,
   CardTitle,
   Input,
+  Select,
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import {
+  ACTIVITY_OPTIONS,
+  EQUIPMENT_OPTIONS,
+  EXPERIENCE_OPTIONS,
+  GOAL_OPTIONS,
+} from "@/lib/constants/fitness-options";
 import { formatNumber } from "@/lib/format";
 import type {
   ActivityLevel,
@@ -110,78 +117,66 @@ export function ProfileMetricsForm({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <span className="text-xs font-medium text-text-secondary">
-            Activity Level
-          </span>
-          <select
-            aria-label="Activity level"
-            value={profile.activity_level}
-            onChange={(e) =>
-              onUpdateField("activity_level", e.target.value as ActivityLevel)
-            }
-            className="min-h-11 w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 text-sm text-text-primary focus:border-accent focus:outline-none"
-          >
-            <option value="sedentary">Sedentary (1.2x)</option>
-            <option value="light">Light (1.375x)</option>
-            <option value="moderate">Moderate (1.55x)</option>
-            <option value="active">Active (1.725x)</option>
-            <option value="very_active">Very Active (1.9x)</option>
-          </select>
-        </div>
+        <Select
+          label="Activity Level"
+          aria-label="Activity level"
+          value={profile.activity_level}
+          onChange={(e) =>
+            onUpdateField("activity_level", e.target.value as ActivityLevel)
+          }
+        >
+          {ACTIVITY_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </Select>
 
-        <div className="space-y-1.5">
-          <span className="text-xs font-medium text-text-secondary">Goal</span>
-          <select
-            aria-label="Primary fitness goal"
-            value={profile.goal}
-            onChange={(e) => onUpdateField("goal", e.target.value as Goal)}
-            className="min-h-11 w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 text-sm text-text-primary focus:border-accent focus:outline-none"
-          >
-            <option value="cut">Fat Loss (-400 kcal)</option>
-            <option value="maintain">Maintain / Recomp</option>
-            <option value="bulk">Lean Bulk (+250 kcal)</option>
-          </select>
-        </div>
+        <Select
+          label="Goal"
+          aria-label="Primary fitness goal"
+          value={profile.goal}
+          onChange={(e) => onUpdateField("goal", e.target.value as Goal)}
+        >
+          {GOAL_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </Select>
 
-        <div className="space-y-1.5">
-          <span className="text-xs font-medium text-text-secondary">
-            Equipment
-          </span>
-          <select
-            aria-label="Available equipment"
-            value={profile.equipment}
-            onChange={(e) =>
-              onUpdateField("equipment", e.target.value as Equipment)
-            }
-            className="min-h-11 w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 text-sm text-text-primary focus:border-accent focus:outline-none"
-          >
-            <option value="full_gym">Full Gym</option>
-            <option value="home_dumbbell">Home Dumbbell</option>
-            <option value="bodyweight">Bodyweight</option>
-          </select>
-        </div>
+        <Select
+          label="Equipment"
+          aria-label="Available equipment"
+          value={profile.equipment}
+          onChange={(e) =>
+            onUpdateField("equipment", e.target.value as Equipment)
+          }
+        >
+          {EQUIPMENT_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </Select>
 
-        <div className="space-y-1.5">
-          <span className="text-xs font-medium text-text-secondary">
-            Experience
-          </span>
-          <select
-            aria-label="Experience level"
-            value={profile.experience_level}
-            onChange={(e) =>
-              onUpdateField(
-                "experience_level",
-                e.target.value as ExperienceLevel,
-              )
-            }
-            className="min-h-11 w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 text-sm text-text-primary focus:border-accent focus:outline-none"
-          >
-            <option value="beginner">Beginner</option>
-            <option value="intermediate">Intermediate</option>
-            <option value="advanced">Advanced</option>
-          </select>
-        </div>
+        <Select
+          label="Experience"
+          aria-label="Experience level"
+          value={profile.experience_level}
+          onChange={(e) =>
+            onUpdateField(
+              "experience_level",
+              e.target.value as ExperienceLevel,
+            )
+          }
+        >
+          {EXPERIENCE_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </Select>
       </div>
 
       <div className="grid grid-cols-2 gap-3 rounded-xl border border-border-subtle bg-bg-elevated p-4 font-mono text-xs tabular-nums sm:grid-cols-4">

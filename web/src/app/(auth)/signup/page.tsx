@@ -2,9 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Eye, EyeOff } from "lucide-react";
 import { AuthShell } from "@/components/features/auth/AuthShell";
-import { Button, Input } from "@/components/ui";
+import { Button, Input, PasswordInput } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 
 export default function SignupPage() {
@@ -64,30 +63,16 @@ export default function SignupPage() {
           placeholder="alex@kcallift.app"
         />
 
-        <div className="relative">
-          <Input
-            label="Password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={fieldErrors.password}
-            helperText="Minimum 8 characters."
-            className="pr-12"
-          />
-          <button
-            type="button"
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            onClick={() => setShowPassword((v) => !v)}
-            className="absolute top-[26px] right-1 flex h-10 w-10 cursor-pointer items-center justify-center rounded-md text-text-muted hover:text-text-primary"
-          >
-            {showPassword ? (
-              <EyeOff className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            ) : (
-              <Eye className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            )}
-          </button>
-        </div>
+        <PasswordInput
+          label="Password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={fieldErrors.password}
+          helperText="Minimum 8 characters."
+          visible={showPassword}
+          onToggleVisible={() => setShowPassword((v) => !v)}
+        />
 
         <Input
           label="Confirm Password"

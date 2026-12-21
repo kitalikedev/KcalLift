@@ -1,20 +1,21 @@
 import Link from "next/link";
 import { ArrowLeft, Compass, Home } from "lucide-react";
+import { Badge, Card, getButtonClassName } from "@/components/ui";
 
 export default function NotFound() {
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-12 pb-[max(3rem,env(safe-area-inset-bottom))]">
-      <section
+      <Card
         aria-labelledby="not-found-heading"
-        className="w-full max-w-md rounded-xl border border-border-subtle bg-bg-surface p-6 sm:p-8"
+        className="w-full max-w-md p-6 sm:p-8"
       >
         <div className="flex items-center justify-between">
           <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-border-subtle bg-bg-elevated text-text-secondary">
             <Compass className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
           </span>
-          <span className="rounded-md border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-xs font-medium text-text-secondary tabular-nums">
+          <Badge tone="neutral" mono>
             HTTP 404
-          </span>
+          </Badge>
         </div>
 
         <h1
@@ -32,7 +33,7 @@ export default function NotFound() {
           <Link
             href="/dashboard"
             prefetch
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
+            className={getButtonClassName({ variant: "primary", className: "flex-1" })}
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             Back to Dashboard
@@ -40,13 +41,13 @@ export default function NotFound() {
           <Link
             href="/"
             prefetch
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border-subtle bg-bg-elevated px-4 text-sm font-medium text-text-primary transition-colors hover:border-border-strong"
+            className={getButtonClassName({ variant: "secondary" })}
           >
             <Home className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             Home
           </Link>
         </div>
-      </section>
+      </Card>
     </main>
   );
 }

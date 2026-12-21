@@ -14,17 +14,20 @@ export {
   type CardVariant,
 } from "./Card";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
+export { InlineErrorBanner } from "./InlineErrorBanner";
 export {
   Input,
   Textarea,
   type InputProps,
   type TextareaProps,
 } from "./Input";
+export { PasswordInput, type PasswordInputProps } from "./PasswordInput";
 export {
   ProgressBar,
   type ProgressBarProps,
   type ProgressTone,
 } from "./ProgressBar";
+export { Select, type SelectProps } from "./Select";
 export { SkeletonCard } from "./Skeleton";
 export { Slider, type SliderProps } from "./Slider";
 export { ToastViewport } from "./Toast";

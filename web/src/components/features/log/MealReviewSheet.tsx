@@ -2,46 +2,35 @@
 
 import { AlertTriangle, Plus, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Input, Slider } from "@/components/ui";
-import type { EditableMealItem } from "@/hooks/useMealLogger";
-import type { AiConfidence } from "@/types/api";
+import type {
+  MealReviewActions,
+  MealReviewState,
+} from "@/hooks/useMealLogger";
 
 type MealReviewSheetProps = {
-  title: string;
-  onChangeTitle: (value: string) => void;
-  confidence: AiConfidence;
-  isFallback: boolean;
-  fallbackReason: string | null;
-  portionMultiplier: number;
-  onChangePortionMultiplier: (value: number) => void;
-  items: EditableMealItem[];
-  onUpdateItem: <K extends keyof EditableMealItem>(
-    tempId: string,
-    key: K,
-    value: EditableMealItem[K],
-  ) => void;
-  onAddItem: () => void;
-  onRemoveItem: (tempId: string) => void;
-  isSaving: boolean;
-  saveError: string | null;
-  onSave: () => Promise<void>;
+  review: MealReviewState;
+  actions: MealReviewActions;
 };
 
-export function MealReviewSheet({
-  title,
-  onChangeTitle,
-  confidence,
-  isFallback,
-  fallbackReason,
-  portionMultiplier,
-  onChangePortionMultiplier,
-  items,
-  onUpdateItem,
-  onAddItem,
-  onRemoveItem,
-  isSaving,
-  saveError,
-  onSave,
-}: MealReviewSheetProps) {
+export function MealReviewSheet({ review, actions }: MealReviewSheetProps) {
+  const {
+    title,
+    confidence,
+    isFallback,
+    fallbackReason,
+    portionMultiplier,
+    items,
+    isSaving,
+    saveError,
+  } = review;
+  const {
+    setTitle: onChangeTitle,
+    setPortionMultiplier: onChangePortionMultiplier,
+    updateItem: onUpdateItem,
+    addItem: onAddItem,
+    removeItem: onRemoveItem,
+    save: onSave,
+  } = actions;
   const baseCalories = Math.round(
     items.reduce((acc, it) => acc + it.calories, 0),
   );

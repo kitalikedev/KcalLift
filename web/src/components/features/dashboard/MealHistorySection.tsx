@@ -9,6 +9,7 @@ import {
   Card,
   EmptyState,
   Input,
+  Select,
   Slider,
   getButtonClassName,
 } from "@/components/ui";
@@ -121,24 +122,23 @@ export function MealHistorySection({
           </div>
 
           <div className="sm:col-span-3">
-            <select
+            <Select
               aria-label="Filter by meal type"
               value={filters.meal_type}
               onChange={(e) =>
                 onUpdateFilter("meal_type", e.target.value as MealType | "all")
               }
-              className="min-h-11 w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 text-sm text-text-primary focus:border-accent focus:outline-none"
             >
               {MEAL_TYPE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="sm:col-span-4">
-            <select
+            <Select
               aria-label="Filter by calorie range"
               value={filters.calorieRange}
               onChange={(e) =>
@@ -147,14 +147,13 @@ export function MealHistorySection({
                   e.target.value as CalorieRangeFilter,
                 )
               }
-              className="min-h-11 w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 text-sm text-text-primary focus:border-accent focus:outline-none"
             >
               {CALORIE_RANGE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 

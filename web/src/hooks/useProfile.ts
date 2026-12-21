@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { notifyProfileUpdated } from "@/hooks/useProfileTargets";
 import { showToast } from "@/hooks/useToast";
-import { createWeightLogSchema, updateProfileSchema } from "@/lib/validators";
 import { formatIsoDate } from "@/lib/date";
+import { formatNumber } from "@/lib/format";
+import { createWeightLogSchema, updateProfileSchema } from "@/lib/validators";
 import { kcalliftApi } from "@/services/api";
 import type { UserProfile, WeightLog } from "@/types/api";
 
@@ -15,7 +16,10 @@ export function useProfile() {
   const [weights, setWeights] = useState<WeightLog[]>([]);
   const [weightKg, setWeightKg] = useState<number>(74.5);
   const [weightNote, setWeightNote] = useState("");
-  const [todayIso, setTodayIso] = useState<string>("");
+  const pendingDeltaRef = useRef<{
+    prevTdee: number;
+    prevCalories: number;
+  } | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
@@ -39,13 +43,11 @@ export function useProfile() {
     async function load() {
       setIsLoading(true);
       setError(null);
-      const currentDay = formatIsoDate();
       const [profRes, weightRes] = await Promise.all([
         kcalliftApi.profile.get(),
         kcalliftApi.profile.listWeights(),
       ]);
       if (cancelled) return;
-      setTodayIso(currentDay);
       if (profRes.error) {
         setError(profRes.error.message);
       } else if (weightRes.error) {
@@ -54,6 +56,15 @@ export function useProfile() {
         setProfile(profRes.data);
         setWeightKg(profRes.data.current_weight_kg);
         setWeights(weightRes.data);
+        if (pendingDeltaRef.current) {
+          setTargetDelta({
+            prevTdee: pendingDeltaRef.current.prevTdee,
+            nextTdee: profRes.data.tdee,
+            prevCalories: pendingDeltaRef.current.prevCalories,
+            nextCalories: profRes.data.target_calories,
+          });
+          pendingDeltaRef.current = null;
+        }
       }
       setIsLoading(false);
     }
@@ -114,7 +125,7 @@ export function useProfile() {
       notifyProfileUpdated();
       showToast({
         title: "Profile & targets updated",
-        description: `Daily target: ${res.data.target_calories.toLocaleString()} kcal (TDEE ${res.data.tdee.toLocaleString()} kcal).`,
+        description: `Daily target: ${formatNumber(res.data.target_calories)} kcal (TDEE ${formatNumber(res.data.tdee)} kcal).`,
         tone: "success",
       });
       setStatusMessage("Profile & TDEE targets recalculated and saved.");
@@ -128,7 +139,7 @@ export function useProfile() {
     setStatusMessage(null);
     const parsed = createWeightLogSchema.safeParse({
       weight_kg: Number(weightKg),
-      logged_date: todayIso || formatIsoDate(),
+      logged_date: formatIsoDate(),
       note: weightNote,
     });
 
@@ -147,19 +158,8 @@ export function useProfile() {
         return;
       }
       setWeightNote("");
-      const updatedProfileRes = await kcalliftApi.profile.get();
-      if (
-        !updatedProfileRes.error &&
-        updatedProfileRes.data &&
-        prevTdee !== null &&
-        prevCalories !== null
-      ) {
-        setTargetDelta({
-          prevTdee,
-          nextTdee: updatedProfileRes.data.tdee,
-          prevCalories,
-          nextCalories: updatedProfileRes.data.target_calories,
-        });
+      if (prevTdee !== null && prevCalories !== null) {
+        pendingDeltaRef.current = { prevTdee, prevCalories };
       }
       notifyProfileUpdated();
       showToast({
@@ -174,7 +174,7 @@ export function useProfile() {
     } finally {
       setIsLoggingWeight(false);
     }
-  }, [profile?.target_calories, profile?.tdee, reload, todayIso, weightKg, weightNote]);
+  }, [profile?.target_calories, profile?.tdee, reload, weightKg, weightNote]);
 
   const logout = useCallback(async () => {
     await kcalliftApi.auth.logout();

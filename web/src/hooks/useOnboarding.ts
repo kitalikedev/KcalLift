@@ -4,10 +4,12 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { notifyProfileUpdated } from "@/hooks/useProfileTargets";
 import { showToast } from "@/hooks/useToast";
+import { formatNumber } from "@/lib/format";
 import {
   onboardingPayloadSchema,
   onboardingStep1Schema,
   onboardingStep2Schema,
+  zodIssuesToFieldErrors,
   type OnboardingPayloadInput,
 } from "@/lib/validators";
 import { kcalliftApi } from "@/services/api";
@@ -88,12 +90,7 @@ export function useOnboarding() {
       current_weight_kg: Number(form.current_weight_kg),
     });
     if (!parsed.success) {
-      const next: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const k = String(issue.path[0] ?? "");
-        if (k && !next[k]) next[k] = issue.message;
-      }
-      setErrors(next);
+      setErrors(zodIssuesToFieldErrors(parsed.error));
       return;
     }
     setErrors({});
@@ -109,12 +106,7 @@ export function useOnboarding() {
       workout_days_per_week: Number(form.workout_days_per_week),
     });
     if (!parsed.success) {
-      const next: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const k = String(issue.path[0] ?? "");
-        if (k && !next[k]) next[k] = issue.message;
-      }
-      setErrors(next);
+      setErrors(zodIssuesToFieldErrors(parsed.error));
       return;
     }
 
@@ -164,12 +156,7 @@ export function useOnboarding() {
 
     const parsed = onboardingPayloadSchema.safeParse(payload);
     if (!parsed.success) {
-      const next: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const k = String(issue.path[0] ?? "");
-        if (k && !next[k]) next[k] = issue.message;
-      }
-      setErrors(next);
+      setErrors(zodIssuesToFieldErrors(parsed.error));
       return;
     }
 
@@ -184,7 +171,7 @@ export function useOnboarding() {
       notifyProfileUpdated();
       showToast({
         title: "Targets saved",
-        description: `${res.data.target_calories.toLocaleString()} kcal daily budget is active.`,
+        description: `${formatNumber(res.data.target_calories)} kcal daily budget is active.`,
         tone: "success",
       });
       router.push("/dashboard");

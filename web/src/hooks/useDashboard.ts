@@ -46,7 +46,6 @@ function rangeBounds(range: CalorieRangeFilter): {
 
 export function useDashboard() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [todayIso, setTodayIso] = useState<string>("");
   const [filters, setFilters] = useState<DashboardFilters>(DEFAULT_FILTERS);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [meals, setMeals] = useState<MealLog[]>([]);
@@ -64,8 +63,7 @@ export function useDashboard() {
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      const currentToday = formatIsoDate();
-      const resolvedDate = selectedDate ?? currentToday;
+      const resolvedDate = selectedDate ?? formatIsoDate();
       if (hasLoadedRef.current) {
         setIsRefreshing(true);
       } else {
@@ -85,12 +83,6 @@ export function useDashboard() {
       ]);
 
       if (cancelled) return;
-      if (!todayIso) {
-        setTodayIso(currentToday);
-      }
-      if (selectedDate === null) {
-        setSelectedDate(resolvedDate);
-      }
       if (sumRes.error) {
         setError(sumRes.error.message);
       } else if (mealsRes.error) {
@@ -108,19 +100,18 @@ export function useDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [selectedDate, todayIso, filters, refreshTick]);
+  }, [selectedDate, filters, refreshTick]);
 
-  const shiftDate = useCallback(
-    (days: number) => {
-      setSelectedDate((current) =>
-        getOffsetIsoDate(days, new Date(`${current ?? formatIsoDate()}T00:00:00`)),
-      );
-    },
-    [],
-  );
+  const shiftDate = useCallback((days: number) => {
+    setSelectedDate((current) => {
+      const today = formatIsoDate();
+      const next = getOffsetIsoDate(days, new Date(`${current ?? today}T00:00:00`));
+      return next === today ? null : next;
+    });
+  }, []);
 
   const goToToday = useCallback(() => {
-    setSelectedDate(formatIsoDate());
+    setSelectedDate(null);
   }, []);
 
   const updateFilter = useCallback(
@@ -235,7 +226,7 @@ export function useDashboard() {
 
   return {
     selectedDate: selectedDate ?? "Today",
-    isToday: selectedDate === null || (todayIso !== "" && selectedDate === todayIso),
+    isToday: selectedDate === null,
     filters,
     hasActiveFilters,
     summary,

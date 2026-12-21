@@ -1,9 +1,8 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
 import { ExerciseLibraryTab } from "@/components/features/workouts/ExerciseLibraryTab";
 import { RecommendedSplitTab } from "@/components/features/workouts/RecommendedSplitTab";
-import { Button, Card, SkeletonCard } from "@/components/ui";
+import { InlineErrorBanner, SkeletonCard } from "@/components/ui";
 import { useWorkouts } from "@/hooks/useWorkouts";
 import { cn } from "@/lib/cn";
 
@@ -63,15 +62,7 @@ export default function WorkoutsPage() {
         </div>
       </div>
 
-      {error ? (
-        <Card variant="warning" className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-status-danger">{error}</p>
-          <Button variant="secondary" onClick={reload}>
-            <RefreshCw className="h-4 w-4" strokeWidth={1.75} />
-            Retry
-          </Button>
-        </Card>
-      ) : null}
+      {error ? <InlineErrorBanner message={error} onRetry={reload} /> : null}
 
       {isInitialLoading ? (
         <div className="space-y-4">
