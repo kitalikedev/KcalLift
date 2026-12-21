@@ -138,11 +138,6 @@ func (s *authService) Register(ctx context.Context, email, password string) (*do
 		return nil, fmt.Errorf("hash password: %w", err)
 	}
 
-	rawRefresh, refreshHash, err := NewOpaqueToken()
-	if err != nil {
-		return nil, err
-	}
-
 	now := time.Now().UTC()
 	user := &domain.User{
 		ID:           uuid.New(),
@@ -153,12 +148,9 @@ func (s *authService) Register(ctx context.Context, email, password string) (*do
 		CreatedAt:    now,
 		UpdatedAt:    now,
 	}
-	rt := &domain.RefreshToken{
-		ID:        uuid.New(),
-		UserID:    user.ID,
-		TokenHash: refreshHash,
-		ExpiresAt: now.Add(s.tokenMgr.refreshTTL),
-		CreatedAt: now,
+	rawRefresh, rt, err := s.newRefreshToken(user.ID, now)
+	if err != nil {
+		return nil, err
 	}
 	if err := s.repo.CreateUserWithToken(ctx, user, rt); err != nil {
 		return nil, err
@@ -179,17 +171,9 @@ func (s *authService) Login(ctx context.Context, email, password string) (*domai
 		return nil, domain.ErrInvalidCredentials
 	}
 
-	rawRefresh, refreshHash, err := NewOpaqueToken()
+	rawRefresh, rt, err := s.newRefreshToken(user.ID, time.Now().UTC())
 	if err != nil {
 		return nil, err
-	}
-	now := time.Now().UTC()
-	rt := &domain.RefreshToken{
-		ID:        uuid.New(),
-		UserID:    user.ID,
-		TokenHash: refreshHash,
-		ExpiresAt: now.Add(s.tokenMgr.refreshTTL),
-		CreatedAt: now,
 	}
 	if err := s.repo.SaveRefreshToken(ctx, rt); err != nil {
 		return nil, err
@@ -202,22 +186,29 @@ func (s *authService) Refresh(ctx context.Context, rawRefreshToken string) (*dom
 		return nil, domain.ErrInvalidRefreshToken
 	}
 	oldHash := HashToken(rawRefreshToken)
-	newRaw, newHash, err := NewOpaqueToken()
+	newRaw, newToken, err := s.newRefreshToken(uuid.Nil, time.Now().UTC())
 	if err != nil {
 		return nil, err
-	}
-	now := time.Now().UTC()
-	newToken := &domain.RefreshToken{
-		ID:        uuid.New(),
-		TokenHash: newHash,
-		ExpiresAt: now.Add(s.tokenMgr.refreshTTL),
-		CreatedAt: now,
 	}
 	user, err := s.repo.RotateRefreshToken(ctx, oldHash, newToken)
 	if err != nil {
 		return nil, err
 	}
 	return s.buildSession(*user, newRaw)
+}
+
+func (s *authService) newRefreshToken(userID uuid.UUID, now time.Time) (string, *domain.RefreshToken, error) {
+	plain, hash, err := NewOpaqueToken()
+	if err != nil {
+		return "", nil, err
+	}
+	return plain, &domain.RefreshToken{
+		ID:        uuid.New(),
+		UserID:    userID,
+		TokenHash: hash,
+		ExpiresAt: now.Add(s.tokenMgr.refreshTTL),
+		CreatedAt: now,
+	}, nil
 }
 
 func (s *authService) Logout(ctx context.Context, rawRefreshToken string) error {

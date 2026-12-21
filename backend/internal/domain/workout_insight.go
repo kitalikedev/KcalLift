@@ -168,11 +168,11 @@ func (ClosedLoopInsightEngine) Generate(
 
 	var detail string
 	if remainingProteinG <= 0 {
-		detail = fmt.Sprintf("Daily protein target hit. Stay steady with %d kcal remaining today.", maxInt(0, remainingCalories))
+		detail = fmt.Sprintf("Daily protein target hit. Stay steady with %d kcal remaining today.", max(0, remainingCalories))
 	} else if ctx.IsTrainingDay {
-		detail = fmt.Sprintf("%.0fg protein remaining to support recovery for %s (%d kcal left).", remainingProteinG, ctx.SessionTitle, maxInt(0, remainingCalories))
+		detail = fmt.Sprintf("%.0fg protein remaining to support recovery for %s (%d kcal left).", remainingProteinG, ctx.SessionTitle, max(0, remainingCalories))
 	} else {
-		detail = fmt.Sprintf("%.0fg protein remaining today. Keep recovery lean with %d kcal left.", remainingProteinG, maxInt(0, remainingCalories))
+		detail = fmt.Sprintf("%.0fg protein remaining today. Keep recovery lean with %d kcal left.", remainingProteinG, max(0, remainingCalories))
 	}
 
 	return DailyInsight{
@@ -180,11 +180,4 @@ func (ClosedLoopInsightEngine) Generate(
 		Detail:      detail,
 		Suggestions: suggestions,
 	}
-}
-
-func maxInt(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
 }
