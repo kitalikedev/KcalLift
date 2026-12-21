@@ -52,16 +52,6 @@ func (m *memMealRepo) List(_ context.Context, userID uuid.UUID, f domain.MealFil
 	return out, int64(len(out)), nil
 }
 
-func (m *memMealRepo) FindByID(_ context.Context, id uuid.UUID) (*domain.MealLog, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	meal, ok := m.meals[id]
-	if !ok {
-		return nil, domain.ErrNotFound
-	}
-	return &meal, nil
-}
-
 func (m *memMealRepo) Create(_ context.Context, meal *domain.MealLog) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -79,6 +69,10 @@ func (m *memMealRepo) UpdateWithItems(_ context.Context, meal *domain.MealLog) e
 	if existing.UserID != meal.UserID {
 		return domain.ErrForbidden
 	}
+	meal.Source = existing.Source
+	meal.ImageKey = existing.ImageKey
+	meal.AIConfidence = existing.AIConfidence
+	meal.CreatedAt = existing.CreatedAt
 	m.meals[meal.ID] = *meal
 	return nil
 }
@@ -197,6 +191,25 @@ func TestMealsCRUDAndOwnershipAndExercisesFilter(t *testing.T) {
 	}
 	if rec := doJSON(r, http.MethodDelete, "/api/v1/meals/"+mealID, nil, otherHdr); rec.Code != http.StatusForbidden {
 		t.Fatalf("expected 403 cross-user delete, got %d", rec.Code)
+	}
+
+	// Owner update succeeds, recomputes totals, and preserves source
+	recUpdate := doJSON(r, http.MethodPut, "/api/v1/meals/"+mealID, map[string]any{
+		"logged_date":        "2026-12-20",
+		"meal_type":          "lunch",
+		"title":              "Beef Pho Large",
+		"portion_multiplier": 1.0,
+		"items": []map[string]any{
+			{"name": "Beef Pho", "portion_text": "1 large bowl", "calories": 550, "protein_g": 40, "carbs_g": 62, "fat_g": 12, "sort_order": 0},
+		},
+	}, ownerHdr)
+	if recUpdate.Code != http.StatusOK {
+		t.Fatalf("expected 200 owner update, got %d body=%s", recUpdate.Code, recUpdate.Body.String())
+	}
+	var uEnv response.Envelope[domain.MealLog]
+	_ = json.Unmarshal(recUpdate.Body.Bytes(), &uEnv)
+	if uEnv.Data.TotalCalories != 550 || uEnv.Data.Source != "note" {
+		t.Fatalf("unexpected updated meal: %+v", uEnv.Data)
 	}
 
 	// Dynamic filter match & miss

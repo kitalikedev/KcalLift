@@ -13,11 +13,9 @@ import (
 )
 
 // NewPostgres opens a GORM PostgreSQL connection pool with slow-query logging enabled.
-func NewPostgres(dsn string, slowQueryThreshold time.Duration, customLogger ...logger.Interface) (*gorm.DB, error) {
-	var gormLogger logger.Interface
-	if len(customLogger) > 0 && customLogger[0] != nil {
-		gormLogger = customLogger[0]
-	} else {
+func NewPostgres(dsn string, slowQueryThreshold time.Duration, customLogger logger.Interface) (*gorm.DB, error) {
+	gormLogger := customLogger
+	if gormLogger == nil {
 		gormLogger = logger.New(
 			log.New(os.Stdout, "", log.LstdFlags),
 			logger.Config{

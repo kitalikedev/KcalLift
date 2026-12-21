@@ -20,7 +20,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	db, err := database.NewPostgres(cfg.DatabaseURL, cfg.SlowQueryThreshold)
+	db, err := database.NewPostgres(cfg.DatabaseURL, cfg.SlowQueryThreshold, nil)
 	if err != nil {
 		logger.Error("seed_db_connect_failed", "error", err)
 		os.Exit(1)

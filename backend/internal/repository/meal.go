@@ -14,7 +14,6 @@ import (
 // MealRepository manages transactional meal persistence and dynamic filter queries.
 type MealRepository interface {
 	List(ctx context.Context, userID uuid.UUID, filter domain.MealFilter) ([]domain.MealLog, int64, error)
-	FindByID(ctx context.Context, id uuid.UUID) (*domain.MealLog, error)
 	Create(ctx context.Context, meal *domain.MealLog) error
 	UpdateWithItems(ctx context.Context, meal *domain.MealLog) error
 	DeleteOwned(ctx context.Context, userID, mealID uuid.UUID) error
@@ -81,21 +80,6 @@ func (r *gormMealRepository) List(ctx context.Context, userID uuid.UUID, filter 
 	return meals, total, nil
 }
 
-func (r *gormMealRepository) FindByID(ctx context.Context, id uuid.UUID) (*domain.MealLog, error) {
-	var meal domain.MealLog
-	err := r.db.WithContext(ctx).
-		Preload("Items", func(db *gorm.DB) *gorm.DB { return db.Order("sort_order ASC") }).
-		Where("id = ?", id).
-		First(&meal).Error
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, domain.ErrNotFound
-		}
-		return nil, fmt.Errorf("find meal: %w", err)
-	}
-	return &meal, nil
-}
-
 func (r *gormMealRepository) Create(ctx context.Context, meal *domain.MealLog) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(meal).Error; err != nil {
@@ -108,7 +92,8 @@ func (r *gormMealRepository) Create(ctx context.Context, meal *domain.MealLog) e
 func (r *gormMealRepository) UpdateWithItems(ctx context.Context, meal *domain.MealLog) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var existing domain.MealLog
-		if err := tx.Select("id", "user_id").Where("id = ?", meal.ID).First(&existing).Error; err != nil {
+		if err := tx.Select("id", "user_id", "source", "image_key", "ai_confidence", "created_at").
+			Where("id = ?", meal.ID).First(&existing).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return domain.ErrNotFound
 			}
@@ -117,6 +102,10 @@ func (r *gormMealRepository) UpdateWithItems(ctx context.Context, meal *domain.M
 		if existing.UserID != meal.UserID {
 			return domain.ErrForbidden
 		}
+		meal.Source = existing.Source
+		meal.ImageKey = existing.ImageKey
+		meal.AIConfidence = existing.AIConfidence
+		meal.CreatedAt = existing.CreatedAt
 
 		if err := tx.Model(&domain.MealLog{}).Where("id = ?", meal.ID).Updates(map[string]any{
 			"logged_date":        meal.LoggedDate,

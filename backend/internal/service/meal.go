@@ -101,31 +101,27 @@ func (s *mealService) Update(ctx context.Context, userID, mealID uuid.UUID, in S
 	items := buildMealItems(mealID, in.Items)
 	totals := domain.ComputeMealTotals(items, in.PortionMultiplier)
 
-	existing, err := s.repo.FindByID(ctx, mealID)
-	if err != nil {
-		return nil, err
-	}
-	if existing.UserID != userID {
-		return nil, domain.ErrForbidden
+	meal := &domain.MealLog{
+		ID:                mealID,
+		UserID:            userID,
+		LoggedDate:        in.LoggedDate,
+		MealType:          in.MealType,
+		Title:             domain.SanitizeText(in.Title),
+		RawNote:           domain.SanitizeText(in.RawNote),
+		PortionMultiplier: in.PortionMultiplier,
+		TotalCalories:     totals.Calories,
+		TotalProteinG:     totals.ProteinG,
+		TotalCarbsG:       totals.CarbsG,
+		TotalFatG:         totals.FatG,
+		Items:             items,
+		UpdatedAt:         time.Now().UTC(),
 	}
 
-	existing.LoggedDate = in.LoggedDate
-	existing.MealType = in.MealType
-	existing.Title = domain.SanitizeText(in.Title)
-	existing.RawNote = domain.SanitizeText(in.RawNote)
-	existing.PortionMultiplier = in.PortionMultiplier
-	existing.TotalCalories = totals.Calories
-	existing.TotalProteinG = totals.ProteinG
-	existing.TotalCarbsG = totals.CarbsG
-	existing.TotalFatG = totals.FatG
-	existing.Items = items
-	existing.UpdatedAt = time.Now().UTC()
-
-	if err := s.repo.UpdateWithItems(ctx, existing); err != nil {
+	if err := s.repo.UpdateWithItems(ctx, meal); err != nil {
 		return nil, err
 	}
 	invalidatePrefix(ctx, s.cache, dashboardCachePrefix(userID.String()))
-	return existing, nil
+	return meal, nil
 }
 
 func (s *mealService) Delete(ctx context.Context, userID, mealID uuid.UUID) error {
