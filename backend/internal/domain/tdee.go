@@ -55,24 +55,24 @@ var goalCalorieDeltas = map[string]int{
 // Calculate derives BMR, TDEE, safe calorie targets, and macro grams.
 func (MifflinStJeorCalculator) Calculate(in TDEEInput) (TDEETargets, error) {
 	if in.Sex != "male" && in.Sex != "female" {
-		return TDEETargets{}, fmt.Errorf("invalid sex %q", in.Sex)
+		return TDEETargets{}, fmt.Errorf("%w: invalid sex %q", ErrValidation, in.Sex)
 	}
 	if in.Age < 13 || in.Age > 100 {
-		return TDEETargets{}, fmt.Errorf("age %d out of range", in.Age)
+		return TDEETargets{}, fmt.Errorf("%w: age %d out of range", ErrValidation, in.Age)
 	}
 	if in.HeightCM < 100 || in.HeightCM > 250 {
-		return TDEETargets{}, fmt.Errorf("height_cm %.2f out of range", in.HeightCM)
+		return TDEETargets{}, fmt.Errorf("%w: height_cm %.2f out of range", ErrValidation, in.HeightCM)
 	}
 	if in.WeightKG < 30 || in.WeightKG > 300 {
-		return TDEETargets{}, fmt.Errorf("weight_kg %.2f out of range", in.WeightKG)
+		return TDEETargets{}, fmt.Errorf("%w: weight_kg %.2f out of range", ErrValidation, in.WeightKG)
 	}
 	mult, ok := activityMultipliers[in.ActivityLevel]
 	if !ok {
-		return TDEETargets{}, fmt.Errorf("invalid activity_level %q", in.ActivityLevel)
+		return TDEETargets{}, fmt.Errorf("%w: invalid activity_level %q", ErrValidation, in.ActivityLevel)
 	}
 	delta, ok := goalCalorieDeltas[in.Goal]
 	if !ok {
-		return TDEETargets{}, fmt.Errorf("invalid goal %q", in.Goal)
+		return TDEETargets{}, fmt.Errorf("%w: invalid goal %q", ErrValidation, in.Goal)
 	}
 
 	rawBMR := 10*in.WeightKG + 6.25*in.HeightCM - 5*float64(in.Age)

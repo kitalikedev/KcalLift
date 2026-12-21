@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"sync"
 
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"google.golang.org/genai"
@@ -12,14 +13,33 @@ import (
 
 const geminiModel = "gemini-2.5-flash"
 
-// GeminiAnalyzer invokes Gemini 2.5 Flash using the unified google.golang.org/genai SDK.
+// GeminiAnalyzer invokes Gemini 2.5 Flash using a reused google.golang.org/genai SDK client.
 type GeminiAnalyzer struct {
 	apiKey string
+	mu     sync.Mutex
+	client *genai.Client
 }
 
 // NewGeminiAnalyzer constructs a Gemini Vision adapter.
 func NewGeminiAnalyzer(apiKey string) *GeminiAnalyzer {
 	return &GeminiAnalyzer{apiKey: strings.TrimSpace(apiKey)}
+}
+
+func (g *GeminiAnalyzer) getClient(ctx context.Context) (*genai.Client, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.client != nil {
+		return g.client, nil
+	}
+	client, err := genai.NewClient(ctx, &genai.ClientConfig{
+		APIKey:  g.apiKey,
+		Backend: genai.BackendGeminiAPI,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("create genai client: %w", err)
+	}
+	g.client = client
+	return g.client, nil
 }
 
 // Analyze sends optional image bytes and text notes requesting structured JSON nutrition estimates.
@@ -28,12 +48,9 @@ func (g *GeminiAnalyzer) Analyze(ctx context.Context, in domain.AnalyzeMealInput
 		return domain.AnalyzeMealResult{}, fmt.Errorf("GEMINI_API_KEY is not configured")
 	}
 
-	client, err := genai.NewClient(ctx, &genai.ClientConfig{
-		APIKey:  g.apiKey,
-		Backend: genai.BackendGeminiAPI,
-	})
+	client, err := g.getClient(ctx)
 	if err != nil {
-		return domain.AnalyzeMealResult{}, fmt.Errorf("create genai client: %w", err)
+		return domain.AnalyzeMealResult{}, err
 	}
 
 	prompt := "Analyze this meal (international or Vietnamese dishes supported). Return realistic itemized nutrition estimates per single standard serving as JSON matching the schema."

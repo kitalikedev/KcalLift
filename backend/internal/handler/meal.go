@@ -1,17 +1,14 @@
 package handler
 
 import (
-	"errors"
 	"math"
 	"net/http"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
-	"github.com/go-playground/validator/v10"
 	"github.com/google/uuid"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
-	"github.com/kitalikedev/kcallift/backend/internal/middleware"
 	"github.com/kitalikedev/kcallift/backend/internal/service"
 )
 
@@ -40,24 +37,14 @@ type SaveMealRequest struct {
 	Items             []MealItemRequest `json:"items" validate:"required,min=1,max=30,dive"`
 }
 
-// DeleteMealResponse confirms removal of an owned meal log.
-type DeleteMealResponse struct {
-	Deleted bool   `json:"deleted"`
-	ID      string `json:"id"`
-}
-
 // MealHandler serves /api/v1/meals endpoints.
 type MealHandler struct {
 	mealService service.MealService
-	validator   *validator.Validate
 }
 
 // NewMealHandler constructs a MealHandler.
 func NewMealHandler(mealService service.MealService) *MealHandler {
-	return &MealHandler{
-		mealService: mealService,
-		validator:   validator.New(),
-	}
+	return &MealHandler{mealService: mealService}
 }
 
 // List handles GET /api/v1/meals with dynamic filtering and pagination.
@@ -76,9 +63,8 @@ func NewMealHandler(mealService service.MealService) *MealHandler {
 // @Success 200 {object} response.Envelope[[]domain.MealLog]
 // @Router /api/v1/meals [get]
 func (h *MealHandler) List(c *gin.Context) {
-	claims, ok := middleware.AuthClaims(c)
+	claims, ok := requireClaims(c)
 	if !ok {
-		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
 		return
 	}
 	filter := domain.MealFilter{
@@ -87,10 +73,7 @@ func (h *MealHandler) List(c *gin.Context) {
 		MealType: c.Query("meal_type"),
 		Query:    c.Query("q"),
 		Page:     queryInt(c, "page", 1),
-		PageSize: queryInt(c, "page_size", 20),
-	}
-	if filter.PageSize > 100 {
-		filter.PageSize = 100
+		PageSize: min(queryInt(c, "page_size", 20), 100),
 	}
 	if raw := c.Query("min_cal"); raw != "" {
 		if v, err := strconv.Atoi(raw); err == nil && v >= 0 {
@@ -134,21 +117,15 @@ func (h *MealHandler) List(c *gin.Context) {
 // @Success 201 {object} response.Envelope[domain.MealLog]
 // @Router /api/v1/meals [post]
 func (h *MealHandler) Create(c *gin.Context) {
-	claims, ok := middleware.AuthClaims(c)
+	claims, ok := requireClaims(c)
 	if !ok {
-		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
 		return
 	}
-	var req SaveMealRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, http.StatusBadRequest, "INVALID_JSON", "Invalid request body.", nil)
+	req, ok := bindAndValidate[SaveMealRequest](c)
+	if !ok {
 		return
 	}
-	if fields := validateStructFields(h.validator, req); len(fields) > 0 {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Please fix the highlighted fields.", fields)
-		return
-	}
-	meal, err := h.mealService.Create(c.Request.Context(), claims.UserID, toSaveMealInput(req))
+	meal, err := h.mealService.Create(c.Request.Context(), claims.UserID, toSaveMealInput(*req))
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to create meal log.", nil)
 		return
@@ -169,36 +146,21 @@ func (h *MealHandler) Create(c *gin.Context) {
 // @Failure 404 {object} response.Envelope[any]
 // @Router /api/v1/meals/{id} [put]
 func (h *MealHandler) Update(c *gin.Context) {
-	claims, ok := middleware.AuthClaims(c)
+	claims, ok := requireClaims(c)
 	if !ok {
-		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
 		return
 	}
-	mealID, err := uuid.Parse(c.Param("id"))
+	mealID, ok := parseUUIDParam(c, "id", "Meal ID")
+	if !ok {
+		return
+	}
+	req, ok := bindAndValidate[SaveMealRequest](c)
+	if !ok {
+		return
+	}
+	meal, err := h.mealService.Update(c.Request.Context(), claims.UserID, mealID, toSaveMealInput(*req))
 	if err != nil {
-		response.Error(c, http.StatusBadRequest, "INVALID_ID", "Meal ID must be a valid UUID.", nil)
-		return
-	}
-	var req SaveMealRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, http.StatusBadRequest, "INVALID_JSON", "Invalid request body.", nil)
-		return
-	}
-	if fields := validateStructFields(h.validator, req); len(fields) > 0 {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Please fix the highlighted fields.", fields)
-		return
-	}
-	meal, err := h.mealService.Update(c.Request.Context(), claims.UserID, mealID, toSaveMealInput(req))
-	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			response.Error(c, http.StatusNotFound, "MEAL_NOT_FOUND", "Meal log not found.", nil)
-			return
-		}
-		if errors.Is(err, domain.ErrForbidden) {
-			response.Error(c, http.StatusForbidden, "FORBIDDEN", "You do not own this meal log.", nil)
-			return
-		}
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to update meal log.", nil)
+		writeDomainError(c, err, "MEAL_NOT_FOUND", "Meal log not found.", "You do not own this meal log.", "Unable to update meal log.")
 		return
 	}
 	response.OK(c, http.StatusOK, *meal)
@@ -210,34 +172,24 @@ func (h *MealHandler) Update(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "Meal UUID"
-// @Success 200 {object} response.Envelope[DeleteMealResponse]
+// @Success 200 {object} response.Envelope[DeletedIDResponse]
 // @Failure 403 {object} response.Envelope[any]
 // @Failure 404 {object} response.Envelope[any]
 // @Router /api/v1/meals/{id} [delete]
 func (h *MealHandler) Delete(c *gin.Context) {
-	claims, ok := middleware.AuthClaims(c)
+	claims, ok := requireClaims(c)
 	if !ok {
-		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
 		return
 	}
-	mealID, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		response.Error(c, http.StatusBadRequest, "INVALID_ID", "Meal ID must be a valid UUID.", nil)
+	mealID, ok := parseUUIDParam(c, "id", "Meal ID")
+	if !ok {
 		return
 	}
 	if err := h.mealService.Delete(c.Request.Context(), claims.UserID, mealID); err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			response.Error(c, http.StatusNotFound, "MEAL_NOT_FOUND", "Meal log not found.", nil)
-			return
-		}
-		if errors.Is(err, domain.ErrForbidden) {
-			response.Error(c, http.StatusForbidden, "FORBIDDEN", "You do not own this meal log.", nil)
-			return
-		}
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to delete meal log.", nil)
+		writeDomainError(c, err, "MEAL_NOT_FOUND", "Meal log not found.", "You do not own this meal log.", "Unable to delete meal log.")
 		return
 	}
-	response.OK(c, http.StatusOK, DeleteMealResponse{Deleted: true, ID: mealID.String()})
+	response.OK(c, http.StatusOK, DeletedIDResponse{Deleted: true, ID: mealID.String()})
 }
 
 func toSaveMealInput(req SaveMealRequest) service.SaveMealInput {

@@ -7,7 +7,6 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/go-playground/validator/v10"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
 	"github.com/kitalikedev/kcallift/backend/internal/middleware"
@@ -38,7 +37,6 @@ type LogoutResponse struct {
 // AuthHandler handles /api/v1/auth endpoints.
 type AuthHandler struct {
 	authService  service.AuthService
-	validator    *validator.Validate
 	secureCookie bool
 }
 
@@ -46,7 +44,6 @@ type AuthHandler struct {
 func NewAuthHandler(authService service.AuthService, secureCookie bool) *AuthHandler {
 	return &AuthHandler{
 		authService:  authService,
-		validator:    validator.New(),
 		secureCookie: secureCookie,
 	}
 }
@@ -80,13 +77,8 @@ func (h *AuthHandler) CSRFToken(c *gin.Context) {
 // @Failure 409 {object} response.Envelope[any]
 // @Router /api/v1/auth/register [post]
 func (h *AuthHandler) Register(c *gin.Context) {
-	var req AuthCredentialsRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, http.StatusBadRequest, "INVALID_JSON", "Invalid request body.", nil)
-		return
-	}
-	if fields := validateStructFields(h.validator, req); len(fields) > 0 {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Please fix the highlighted fields.", fields)
+	req, ok := bindAndValidate[AuthCredentialsRequest](c)
+	if !ok {
 		return
 	}
 	session, err := h.authService.Register(c.Request.Context(), req.Email, req.Password)
@@ -112,13 +104,8 @@ func (h *AuthHandler) Register(c *gin.Context) {
 // @Failure 401 {object} response.Envelope[any]
 // @Router /api/v1/auth/login [post]
 func (h *AuthHandler) Login(c *gin.Context) {
-	var req AuthCredentialsRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, http.StatusBadRequest, "INVALID_JSON", "Invalid request body.", nil)
-		return
-	}
-	if fields := validateStructFields(h.validator, req); len(fields) > 0 {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Please fix the highlighted fields.", fields)
+	req, ok := bindAndValidate[AuthCredentialsRequest](c)
+	if !ok {
 		return
 	}
 	session, err := h.authService.Login(c.Request.Context(), req.Email, req.Password)
@@ -143,13 +130,8 @@ func (h *AuthHandler) Login(c *gin.Context) {
 // @Failure 401 {object} response.Envelope[any]
 // @Router /api/v1/auth/refresh [post]
 func (h *AuthHandler) Refresh(c *gin.Context) {
-	var req RefreshTokenRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, http.StatusBadRequest, "INVALID_JSON", "Invalid request body.", nil)
-		return
-	}
-	if fields := validateStructFields(h.validator, req); len(fields) > 0 {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Please provide a valid refresh token.", fields)
+	req, ok := bindAndValidate[RefreshTokenRequest](c)
+	if !ok {
 		return
 	}
 	session, err := h.authService.Refresh(c.Request.Context(), req.RefreshToken)
@@ -181,32 +163,4 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 	}
 	_ = h.authService.Logout(c.Request.Context(), req.RefreshToken)
 	response.OK(c, http.StatusOK, LogoutResponse{LoggedOut: true})
-}
-
-func validateStructFields(v *validator.Validate, value any) map[string]string {
-	err := v.Struct(value)
-	if err == nil {
-		return nil
-	}
-	var ve validator.ValidationErrors
-	if !errors.As(err, &ve) {
-		return map[string]string{"_error": "invalid payload"}
-	}
-	fields := make(map[string]string, len(ve))
-	for _, fe := range ve {
-		key := fe.Field()
-		switch fe.Tag() {
-		case "required":
-			fields[key] = "is required"
-		case "email":
-			fields[key] = "must be a valid email address"
-		case "min":
-			fields[key] = "must be at least " + fe.Param()
-		case "max":
-			fields[key] = "must be at most " + fe.Param()
-		default:
-			fields[key] = "is invalid"
-		}
-	}
-	return fields
 }

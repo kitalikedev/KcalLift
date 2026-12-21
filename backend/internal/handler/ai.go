@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -8,7 +9,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
-	"github.com/kitalikedev/kcallift/backend/internal/middleware"
 	"github.com/kitalikedev/kcallift/backend/internal/service"
 )
 
@@ -41,9 +41,8 @@ func NewAIHandler(aiService service.AIAnalysisService) *AIHandler {
 // @Failure 413 {object} response.Envelope[any]
 // @Router /api/v1/ai/analyze-meal [post]
 func (h *AIHandler) AnalyzeMeal(c *gin.Context) {
-	claims, ok := middleware.AuthClaims(c)
+	claims, ok := requireClaims(c)
 	if !ok {
-		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
 		return
 	}
 
@@ -90,7 +89,11 @@ func (h *AIHandler) AnalyzeMeal(c *gin.Context) {
 
 	res, err := h.aiService.AnalyzeMeal(c.Request.Context(), claims.UserID, in)
 	if err != nil {
-		response.Error(c, http.StatusBadRequest, "INVALID_IMAGE", err.Error(), nil)
+		if errors.Is(err, domain.ErrValidation) {
+			response.Error(c, http.StatusBadRequest, "INVALID_IMAGE", err.Error(), nil)
+			return
+		}
+		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to analyze meal.", nil)
 		return
 	}
 	response.OK(c, http.StatusOK, *res)

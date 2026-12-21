@@ -14,7 +14,7 @@ func TestPingerNilDB(t *testing.T) {
 }
 
 func TestNewPostgresInvalidDSN(t *testing.T) {
-	if _, err := NewPostgres("postgres://invalid:invalid@127.0.0.1:1/kcallift?sslmode=disable&connect_timeout=1", 200*time.Millisecond); err == nil {
+	if _, err := NewPostgres("postgres://invalid:invalid@127.0.0.1:1/kcallift?sslmode=disable&connect_timeout=1", 200*time.Millisecond, nil); err == nil {
 		t.Fatalf("expected error connecting to unreachable postgres")
 	}
 }

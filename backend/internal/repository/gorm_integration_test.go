@@ -130,9 +130,6 @@ func TestGormAuthProfileMealWorkoutRepositories(t *testing.T) {
 	if err != nil || total != 1 || len(listed) != 1 || len(listed[0].Items) != 1 {
 		t.Fatalf("List meals filter failed: total=%d len=%d err=%v", total, len(listed), err)
 	}
-	if _, err := mealRepo.FindByID(ctx, mealID); err != nil {
-		t.Fatalf("FindByID failed: %v", err)
-	}
 	if err := mealRepo.UpdateWithItems(ctx, &domain.MealLog{ID: mealID, UserID: uuid.New(), Title: "bad"}); !errors.Is(err, domain.ErrForbidden) {
 		t.Fatalf("expected ErrForbidden cross-user update, got %v", err)
 	}

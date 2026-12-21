@@ -15,27 +15,10 @@ import (
 var seedNamespace = uuid.MustParse("f8a3c422-1c4f-4d1f-9a0b-7e12d4a5b601")
 
 // DefaultUserScopes lists all standard scopes granted to regular user accounts.
-var DefaultUserScopes = domain.StringList{
-	"read:profile",
-	"write:profile",
-	"read:meals",
-	"write:meals",
-	"ai:analyze",
-	"read:workouts",
-	"write:workouts",
-}
+var DefaultUserScopes = domain.StringList(domain.StandardUserScopes())
 
 // DefaultAdminScopes lists all scopes granted to admin accounts.
-var DefaultAdminScopes = domain.StringList{
-	"read:profile",
-	"write:profile",
-	"read:meals",
-	"write:meals",
-	"ai:analyze",
-	"read:workouts",
-	"write:workouts",
-	"admin",
-}
+var DefaultAdminScopes = domain.StringList(append(domain.StandardUserScopes(), domain.ScopeAdmin))
 
 // Options controls demo account credentials and environment safeguards.
 type Options struct {

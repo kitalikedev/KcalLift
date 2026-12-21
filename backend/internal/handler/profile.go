@@ -6,10 +6,8 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
-	"github.com/go-playground/validator/v10"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
-	"github.com/kitalikedev/kcallift/backend/internal/middleware"
 	"github.com/kitalikedev/kcallift/backend/internal/service"
 )
 
@@ -43,15 +41,11 @@ type LogWeightRequest struct {
 // ProfileHandler serves /api/v1/profile and /api/v1/weights endpoints.
 type ProfileHandler struct {
 	profileService service.ProfileService
-	validator      *validator.Validate
 }
 
 // NewProfileHandler constructs a ProfileHandler.
 func NewProfileHandler(profileService service.ProfileService) *ProfileHandler {
-	return &ProfileHandler{
-		profileService: profileService,
-		validator:      validator.New(),
-	}
+	return &ProfileHandler{profileService: profileService}
 }
 
 // Get handles GET /api/v1/profile.
@@ -63,18 +57,13 @@ func NewProfileHandler(profileService service.ProfileService) *ProfileHandler {
 // @Failure 404 {object} response.Envelope[any]
 // @Router /api/v1/profile [get]
 func (h *ProfileHandler) Get(c *gin.Context) {
-	claims, ok := middleware.AuthClaims(c)
+	claims, ok := requireClaims(c)
 	if !ok {
-		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
 		return
 	}
 	profile, err := h.profileService.Get(c.Request.Context(), claims.UserID)
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			response.Error(c, http.StatusNotFound, "PROFILE_NOT_FOUND", "Profile has not been initialized yet.", nil)
-			return
-		}
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to load profile.", nil)
+		writeDomainError(c, err, "PROFILE_NOT_FOUND", "Profile has not been initialized yet.", "", "Unable to load profile.")
 		return
 	}
 	c.Header("Cache-Control", "private, max-age=60")
@@ -92,18 +81,12 @@ func (h *ProfileHandler) Get(c *gin.Context) {
 // @Failure 400 {object} response.Envelope[any]
 // @Router /api/v1/profile [put]
 func (h *ProfileHandler) Update(c *gin.Context) {
-	claims, ok := middleware.AuthClaims(c)
+	claims, ok := requireClaims(c)
 	if !ok {
-		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
 		return
 	}
-	var req UpdateProfileRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, http.StatusBadRequest, "INVALID_JSON", "Invalid request body.", nil)
-		return
-	}
-	if fields := validateStructFields(h.validator, req); len(fields) > 0 {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Please fix the highlighted fields.", fields)
+	req, ok := bindAndValidate[UpdateProfileRequest](c)
+	if !ok {
 		return
 	}
 
@@ -126,7 +109,11 @@ func (h *ProfileHandler) Update(c *gin.Context) {
 		TargetFatG:          req.TargetFatG,
 	})
 	if err != nil {
-		response.Error(c, http.StatusBadRequest, "TDEE_CALC_ERROR", err.Error(), nil)
+		if errors.Is(err, domain.ErrValidation) {
+			response.Error(c, http.StatusBadRequest, "TDEE_CALC_ERROR", err.Error(), nil)
+			return
+		}
+		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to save profile.", nil)
 		return
 	}
 	response.OK(c, http.StatusOK, *profile)
@@ -141,17 +128,11 @@ func (h *ProfileHandler) Update(c *gin.Context) {
 // @Success 200 {object} response.Envelope[[]domain.WeightLog]
 // @Router /api/v1/weights [get]
 func (h *ProfileHandler) ListWeights(c *gin.Context) {
-	claims, ok := middleware.AuthClaims(c)
+	claims, ok := requireClaims(c)
 	if !ok {
-		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
 		return
 	}
-	limit := 30
-	if raw := c.Query("limit"); raw != "" {
-		if parsed, err := strconv.Atoi(raw); err == nil && parsed > 0 && parsed <= 365 {
-			limit = parsed
-		}
-	}
+	limit, _ := strconv.Atoi(c.Query("limit"))
 	logs, err := h.profileService.ListWeights(c.Request.Context(), claims.UserID, limit)
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to load weight history.", nil)
@@ -172,18 +153,12 @@ func (h *ProfileHandler) ListWeights(c *gin.Context) {
 // @Failure 404 {object} response.Envelope[any]
 // @Router /api/v1/weights [post]
 func (h *ProfileHandler) LogWeight(c *gin.Context) {
-	claims, ok := middleware.AuthClaims(c)
+	claims, ok := requireClaims(c)
 	if !ok {
-		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
 		return
 	}
-	var req LogWeightRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, http.StatusBadRequest, "INVALID_JSON", "Invalid request body.", nil)
-		return
-	}
-	if fields := validateStructFields(h.validator, req); len(fields) > 0 {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Please fix the highlighted fields.", fields)
+	req, ok := bindAndValidate[LogWeightRequest](c)
+	if !ok {
 		return
 	}
 	res, err := h.profileService.LogWeight(c.Request.Context(), claims.UserID, service.LogWeightInput{
@@ -192,11 +167,7 @@ func (h *ProfileHandler) LogWeight(c *gin.Context) {
 		Note:       req.Note,
 	})
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			response.Error(c, http.StatusNotFound, "PROFILE_NOT_FOUND", "Complete profile onboarding before logging weight.", nil)
-			return
-		}
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to save weight check-in.", nil)
+		writeDomainError(c, err, "PROFILE_NOT_FOUND", "Complete profile onboarding before logging weight.", "", "Unable to save weight check-in.")
 		return
 	}
 	response.OK(c, http.StatusCreated, *res)

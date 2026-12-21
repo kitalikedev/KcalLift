@@ -26,6 +26,7 @@ var (
 	ErrInvalidRefreshToken = errors.New("invalid or expired refresh token")
 	ErrNotFound            = errors.New("record not found")
 	ErrForbidden           = errors.New("forbidden")
+	ErrValidation          = errors.New("validation error")
 )
 
 var htmlTagRegex = regexp.MustCompile(`<[^>]*>`)

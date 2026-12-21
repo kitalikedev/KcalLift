@@ -1,14 +1,11 @@
 package handler
 
 import (
-	"errors"
 	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
-	"github.com/kitalikedev/kcallift/backend/internal/middleware"
 	"github.com/kitalikedev/kcallift/backend/internal/service"
 )
 
@@ -31,9 +28,8 @@ func NewDashboardHandler(dashboardService service.DashboardService) *DashboardHa
 // @Success 200 {object} response.Envelope[domain.DashboardSummary]
 // @Router /api/v1/dashboard/summary [get]
 func (h *DashboardHandler) Summary(c *gin.Context) {
-	claims, ok := middleware.AuthClaims(c)
+	claims, ok := requireClaims(c)
 	if !ok {
-		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
 		return
 	}
 	dateISO := c.Query("date")
@@ -42,11 +38,7 @@ func (h *DashboardHandler) Summary(c *gin.Context) {
 	}
 	summary, cacheStatus, err := h.dashboardService.GetSummary(c.Request.Context(), claims.UserID, dateISO)
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			response.Error(c, http.StatusNotFound, "PROFILE_NOT_FOUND", "Complete onboarding to view dashboard summary.", nil)
-			return
-		}
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to load dashboard summary.", nil)
+		writeDomainError(c, err, "PROFILE_NOT_FOUND", "Complete onboarding to view dashboard summary.", "", "Unable to load dashboard summary.")
 		return
 	}
 	response.OKWithCache(c, http.StatusOK, *summary, cacheStatus)

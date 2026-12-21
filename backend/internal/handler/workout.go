@@ -1,16 +1,12 @@
 package handler
 
 import (
-	"errors"
 	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/go-playground/validator/v10"
-	"github.com/google/uuid"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
-	"github.com/kitalikedev/kcallift/backend/internal/middleware"
 	"github.com/kitalikedev/kcallift/backend/internal/service"
 )
 
@@ -33,24 +29,14 @@ type UpsertProgramRequest struct {
 	IsActive        bool   `json:"is_active"`
 }
 
-// DeletedIDResponse confirms deletion of a resource.
-type DeletedIDResponse struct {
-	Deleted bool   `json:"deleted"`
-	ID      string `json:"id"`
-}
-
 // WorkoutHandler serves workout recommendations, exercise library search, completions, and admin program CRUD.
 type WorkoutHandler struct {
 	workoutService service.WorkoutService
-	validator      *validator.Validate
 }
 
 // NewWorkoutHandler constructs a WorkoutHandler.
 func NewWorkoutHandler(workoutService service.WorkoutService) *WorkoutHandler {
-	return &WorkoutHandler{
-		workoutService: workoutService,
-		validator:      validator.New(),
-	}
+	return &WorkoutHandler{workoutService: workoutService}
 }
 
 // ListExercises handles GET /api/v1/workouts/exercises with dynamic filters.
@@ -87,18 +73,13 @@ func (h *WorkoutHandler) ListExercises(c *gin.Context) {
 // @Success 200 {object} response.Envelope[domain.WorkoutRecommendation]
 // @Router /api/v1/workouts/recommendations [get]
 func (h *WorkoutHandler) GetRecommendation(c *gin.Context) {
-	claims, ok := middleware.AuthClaims(c)
+	claims, ok := requireClaims(c)
 	if !ok {
-		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
 		return
 	}
 	rec, cacheStatus, err := h.workoutService.GetRecommendation(c.Request.Context(), claims.UserID, time.Now().UTC())
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			response.Error(c, http.StatusNotFound, "NOT_FOUND", "Profile or active workout programs not found.", nil)
-			return
-		}
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to generate recommendation.", nil)
+		writeDomainError(c, err, "NOT_FOUND", "Profile or active workout programs not found.", "", "Unable to generate recommendation.")
 		return
 	}
 	response.OKWithCache(c, http.StatusOK, *rec, cacheStatus)
@@ -106,9 +87,8 @@ func (h *WorkoutHandler) GetRecommendation(c *gin.Context) {
 
 // ListCompletions handles GET /api/v1/workouts/completions.
 func (h *WorkoutHandler) ListCompletions(c *gin.Context) {
-	claims, ok := middleware.AuthClaims(c)
+	claims, ok := requireClaims(c)
 	if !ok {
-		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
 		return
 	}
 	rows, err := h.workoutService.ListCompletions(c.Request.Context(), claims.UserID, c.Query("week_start"))
@@ -121,18 +101,12 @@ func (h *WorkoutHandler) ListCompletions(c *gin.Context) {
 
 // MarkComplete handles POST /api/v1/workouts/completions.
 func (h *WorkoutHandler) MarkComplete(c *gin.Context) {
-	claims, ok := middleware.AuthClaims(c)
+	claims, ok := requireClaims(c)
 	if !ok {
-		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
 		return
 	}
-	var req CreateCompletionRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, http.StatusBadRequest, "INVALID_JSON", "Invalid request body.", nil)
-		return
-	}
-	if fields := validateStructFields(h.validator, req); len(fields) > 0 {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Please fix the highlighted fields.", fields)
+	req, ok := bindAndValidate[CreateCompletionRequest](c)
+	if !ok {
 		return
 	}
 	row, err := h.workoutService.MarkComplete(c.Request.Context(), claims.UserID, req.ProgramID, req.SessionDayIndex, req.WeekStartDate)
@@ -145,26 +119,16 @@ func (h *WorkoutHandler) MarkComplete(c *gin.Context) {
 
 // DeleteCompletion handles DELETE /api/v1/workouts/completions/:id.
 func (h *WorkoutHandler) DeleteCompletion(c *gin.Context) {
-	claims, ok := middleware.AuthClaims(c)
+	claims, ok := requireClaims(c)
 	if !ok {
-		response.Error(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required.", nil)
 		return
 	}
-	id, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		response.Error(c, http.StatusBadRequest, "INVALID_ID", "Completion ID must be a valid UUID.", nil)
+	id, ok := parseUUIDParam(c, "id", "Completion ID")
+	if !ok {
 		return
 	}
 	if err := h.workoutService.RemoveCompletion(c.Request.Context(), claims.UserID, id); err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			response.Error(c, http.StatusNotFound, "NOT_FOUND", "Completion record not found.", nil)
-			return
-		}
-		if errors.Is(err, domain.ErrForbidden) {
-			response.Error(c, http.StatusForbidden, "FORBIDDEN", "You do not own this completion record.", nil)
-			return
-		}
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to delete completion.", nil)
+		writeDomainError(c, err, "NOT_FOUND", "Completion record not found.", "You do not own this completion record.", "Unable to delete completion.")
 		return
 	}
 	response.OK(c, http.StatusOK, DeletedIDResponse{Deleted: true, ID: id.String()})
@@ -172,25 +136,11 @@ func (h *WorkoutHandler) DeleteCompletion(c *gin.Context) {
 
 // CreateProgram handles POST /api/v1/workouts/programs (admin scope only).
 func (h *WorkoutHandler) CreateProgram(c *gin.Context) {
-	var req UpsertProgramRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, http.StatusBadRequest, "INVALID_JSON", "Invalid request body.", nil)
+	req, ok := bindAndValidate[UpsertProgramRequest](c)
+	if !ok {
 		return
 	}
-	if fields := validateStructFields(h.validator, req); len(fields) > 0 {
-		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Please fix the highlighted fields.", fields)
-		return
-	}
-	p := domain.WorkoutProgram{
-		ID:              req.ID,
-		Name:            req.Name,
-		Goal:            req.Goal,
-		ExperienceLevel: req.ExperienceLevel,
-		Equipment:       req.Equipment,
-		DaysPerWeek:     req.DaysPerWeek,
-		Summary:         req.Summary,
-		IsActive:        req.IsActive,
-	}
+	p := toDomainProgram(*req)
 	if err := h.workoutService.CreateProgram(c.Request.Context(), &p); err != nil {
 		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to create workout program.", nil)
 		return
@@ -206,26 +156,13 @@ func (h *WorkoutHandler) UpdateProgram(c *gin.Context) {
 		return
 	}
 	req.ID = c.Param("id")
-	if fields := validateStructFields(h.validator, req); len(fields) > 0 {
+	if fields := validateStructFields(req); len(fields) > 0 {
 		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Please fix the highlighted fields.", fields)
 		return
 	}
-	p := domain.WorkoutProgram{
-		ID:              req.ID,
-		Name:            req.Name,
-		Goal:            req.Goal,
-		ExperienceLevel: req.ExperienceLevel,
-		Equipment:       req.Equipment,
-		DaysPerWeek:     req.DaysPerWeek,
-		Summary:         req.Summary,
-		IsActive:        req.IsActive,
-	}
+	p := toDomainProgram(req)
 	if err := h.workoutService.UpdateProgram(c.Request.Context(), &p); err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			response.Error(c, http.StatusNotFound, "NOT_FOUND", "Workout program not found.", nil)
-			return
-		}
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to update workout program.", nil)
+		writeDomainError(c, err, "NOT_FOUND", "Workout program not found.", "", "Unable to update workout program.")
 		return
 	}
 	response.OK(c, http.StatusOK, p)
@@ -235,12 +172,21 @@ func (h *WorkoutHandler) UpdateProgram(c *gin.Context) {
 func (h *WorkoutHandler) DeleteProgram(c *gin.Context) {
 	id := c.Param("id")
 	if err := h.workoutService.DeleteProgram(c.Request.Context(), id); err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			response.Error(c, http.StatusNotFound, "NOT_FOUND", "Workout program not found.", nil)
-			return
-		}
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to delete workout program.", nil)
+		writeDomainError(c, err, "NOT_FOUND", "Workout program not found.", "", "Unable to delete workout program.")
 		return
 	}
 	response.OK(c, http.StatusOK, DeletedIDResponse{Deleted: true, ID: id})
+}
+
+func toDomainProgram(req UpsertProgramRequest) domain.WorkoutProgram {
+	return domain.WorkoutProgram{
+		ID:              req.ID,
+		Name:            req.Name,
+		Goal:            req.Goal,
+		ExperienceLevel: req.ExperienceLevel,
+		Equipment:       req.Equipment,
+		DaysPerWeek:     req.DaysPerWeek,
+		Summary:         req.Summary,
+		IsActive:        req.IsActive,
+	}
 }
