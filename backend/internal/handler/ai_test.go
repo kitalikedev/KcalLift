@@ -100,4 +100,20 @@ func TestAIAnalyzeFallbackAndMIMEValidation(t *testing.T) {
 	if okEnv.Data.ImageKey == nil || *okEnv.Data.ImageKey == "" {
 		t.Fatalf("expected image_key returned for valid WebP upload")
 	}
+
+	// Oversized multipart body (> 6MB) returns 413 FILE_TOO_LARGE via *http.MaxBytesError
+	var mpBig bytes.Buffer
+	mwBig := multipart.NewWriter(&mpBig)
+	fwBig, _ := mwBig.CreateFormFile("image", "huge.webp")
+	_, _ = fwBig.Write(make([]byte, 6*1024*1024+128))
+	_ = mwBig.Close()
+
+	reqBig := httptest.NewRequest(http.MethodPost, "/api/v1/ai/analyze-meal", &mpBig)
+	reqBig.Header.Set("Content-Type", mwBig.FormDataContentType())
+	reqBig.Header.Set("Authorization", "Bearer "+tok)
+	recBig := httptest.NewRecorder()
+	r.ServeHTTP(recBig, reqBig)
+	if recBig.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("expected 413 FILE_TOO_LARGE for >6MB upload, got %d body=%s", recBig.Code, recBig.Body.String())
+	}
 }

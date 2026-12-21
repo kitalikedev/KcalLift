@@ -156,9 +156,8 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 // @Security BearerAuth
 // @Router /api/v1/auth/logout [post]
 func (h *AuthHandler) Logout(c *gin.Context) {
-	var req RefreshTokenRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		response.Error(c, http.StatusBadRequest, "INVALID_JSON", "Invalid request body.", nil)
+	req, ok := bindJSON[RefreshTokenRequest](c)
+	if !ok {
 		return
 	}
 	_ = h.authService.Logout(c.Request.Context(), req.RefreshToken)

@@ -60,6 +60,18 @@ func OKWithCache[T any](c *gin.Context, status int, data T, cacheStatus string) 
 	})
 }
 
+// OKWithPagination writes a success JSON envelope carrying list pagination metadata.
+func OKWithPagination[T any](c *gin.Context, status int, data T, pagination *Pagination) {
+	c.JSON(status, Envelope[T]{
+		Data: &data,
+		Meta: Meta{
+			RequestID:  RequestID(c),
+			Pagination: pagination,
+		},
+		Error: nil,
+	})
+}
+
 // Error writes an error JSON envelope with null data.
 func Error(c *gin.Context, status int, code, message string, fields map[string]string) {
 	c.JSON(status, Envelope[any]{

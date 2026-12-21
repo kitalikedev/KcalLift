@@ -92,18 +92,11 @@ func (h *MealHandler) List(c *gin.Context) {
 		return
 	}
 	totalPages := int(math.Ceil(float64(total) / float64(filter.PageSize)))
-	c.JSON(http.StatusOK, response.Envelope[[]domain.MealLog]{
-		Data: &meals,
-		Meta: response.Meta{
-			RequestID: response.RequestID(c),
-			Pagination: &response.Pagination{
-				Page:       filter.Page,
-				PageSize:   filter.PageSize,
-				TotalItems: int(total),
-				TotalPages: totalPages,
-			},
-		},
-		Error: nil,
+	response.OKWithPagination(c, http.StatusOK, meals, &response.Pagination{
+		Page:       filter.Page,
+		PageSize:   filter.PageSize,
+		TotalItems: int(total),
+		TotalPages: totalPages,
 	})
 }
 
@@ -160,7 +153,12 @@ func (h *MealHandler) Update(c *gin.Context) {
 	}
 	meal, err := h.mealService.Update(c.Request.Context(), claims.UserID, mealID, toSaveMealInput(*req))
 	if err != nil {
-		writeDomainError(c, err, "MEAL_NOT_FOUND", "Meal log not found.", "You do not own this meal log.", "Unable to update meal log.")
+		writeDomainError(c, err, domainErrorOpts{
+			notFoundCode: "MEAL_NOT_FOUND",
+			notFoundMsg:  "Meal log not found.",
+			forbiddenMsg: "You do not own this meal log.",
+			internalMsg:  "Unable to update meal log.",
+		})
 		return
 	}
 	response.OK(c, http.StatusOK, *meal)
@@ -186,7 +184,12 @@ func (h *MealHandler) Delete(c *gin.Context) {
 		return
 	}
 	if err := h.mealService.Delete(c.Request.Context(), claims.UserID, mealID); err != nil {
-		writeDomainError(c, err, "MEAL_NOT_FOUND", "Meal log not found.", "You do not own this meal log.", "Unable to delete meal log.")
+		writeDomainError(c, err, domainErrorOpts{
+			notFoundCode: "MEAL_NOT_FOUND",
+			notFoundMsg:  "Meal log not found.",
+			forbiddenMsg: "You do not own this meal log.",
+			internalMsg:  "Unable to delete meal log.",
+		})
 		return
 	}
 	response.OK(c, http.StatusOK, DeletedIDResponse{Deleted: true, ID: mealID.String()})

@@ -29,17 +29,32 @@ func requireClaims(c *gin.Context) (*domain.AuthClaims, bool) {
 	return claims, true
 }
 
-func bindAndValidate[T any](c *gin.Context) (*T, bool) {
+func bindJSON[T any](c *gin.Context) (*T, bool) {
 	var req T
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.Error(c, http.StatusBadRequest, "INVALID_JSON", "Invalid request body.", nil)
 		return nil, false
 	}
-	if fields := validateStructFields(req); len(fields) > 0 {
+	return &req, true
+}
+
+func validateRequest(c *gin.Context, value any) bool {
+	if fields := validateStructFields(value); len(fields) > 0 {
 		response.Error(c, http.StatusBadRequest, "VALIDATION_ERROR", "Please fix the highlighted fields.", fields)
+		return false
+	}
+	return true
+}
+
+func bindAndValidate[T any](c *gin.Context) (*T, bool) {
+	req, ok := bindJSON[T](c)
+	if !ok {
 		return nil, false
 	}
-	return &req, true
+	if !validateRequest(c, *req) {
+		return nil, false
+	}
+	return req, true
 }
 
 func parseUUIDParam(c *gin.Context, param, label string) (uuid.UUID, bool) {
@@ -51,14 +66,28 @@ func parseUUIDParam(c *gin.Context, param, label string) (uuid.UUID, bool) {
 	return id, true
 }
 
-func writeDomainError(c *gin.Context, err error, notFoundCode, notFoundMsg, forbiddenMsg, internalMsg string) {
+type domainErrorOpts struct {
+	validationCode string
+	notFoundCode   string
+	notFoundMsg    string
+	forbiddenMsg   string
+	internalMsg    string
+}
+
+func writeDomainError(c *gin.Context, err error, opts domainErrorOpts) {
 	switch {
+	case errors.Is(err, domain.ErrValidation):
+		code := opts.validationCode
+		if code == "" {
+			code = "VALIDATION_ERROR"
+		}
+		response.Error(c, http.StatusBadRequest, code, err.Error(), nil)
 	case errors.Is(err, domain.ErrNotFound):
-		response.Error(c, http.StatusNotFound, notFoundCode, notFoundMsg, nil)
+		response.Error(c, http.StatusNotFound, opts.notFoundCode, opts.notFoundMsg, nil)
 	case errors.Is(err, domain.ErrForbidden):
-		response.Error(c, http.StatusForbidden, "FORBIDDEN", forbiddenMsg, nil)
+		response.Error(c, http.StatusForbidden, "FORBIDDEN", opts.forbiddenMsg, nil)
 	default:
-		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", internalMsg, nil)
+		response.Error(c, http.StatusInternalServerError, "INTERNAL_ERROR", opts.internalMsg, nil)
 	}
 }
 
