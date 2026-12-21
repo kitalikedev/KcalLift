@@ -4,15 +4,43 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/pprof"
+	"reflect"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/kitalikedev/kcallift/backend/docs"
 	"github.com/kitalikedev/kcallift/backend/internal/domain"
 	"github.com/kitalikedev/kcallift/backend/internal/handler/response"
-	"github.com/kitalikedev/kcallift/backend/internal/infrastructure/observability"
 	"github.com/kitalikedev/kcallift/backend/internal/middleware"
 )
+
+// MetricsRegistry abstracts HTTP request observation and Prometheus exposition text rendering.
+type MetricsRegistry interface {
+	middleware.HTTPObserver
+	PrometheusText() string
+}
+
+const emptyMetricsExposition = `# HELP http_requests_total Total HTTP requests handled by KcalLift API.
+# TYPE http_requests_total counter
+http_requests_total 0
+# HELP http_request_errors_5xx_total Total HTTP 5xx error responses.
+# TYPE http_request_errors_5xx_total counter
+http_request_errors_5xx_total 0
+# HELP http_request_duration_ms_sum Cumulative HTTP request duration in milliseconds.
+# TYPE http_request_duration_ms_sum counter
+http_request_duration_ms_sum 0
+# HELP db_slow_queries_total Total SQL queries exceeding configured threshold.
+# TYPE db_slow_queries_total counter
+db_slow_queries_total 0
+`
+
+func hasNonNilMetrics(m MetricsRegistry) bool {
+	if m == nil {
+		return false
+	}
+	v := reflect.ValueOf(m)
+	return v.Kind() != reflect.Ptr || !v.IsNil()
+}
 
 const scalarDocsHTML = `<!doctype html>
 <html>
@@ -40,7 +68,7 @@ type RouterDeps struct {
 	AIHandler        *AIHandler
 	TokenManager     middleware.AccessTokenVerifier
 	CacheStore       middleware.RateLimitCounter
-	Metrics          *observability.Metrics
+	Metrics          MetricsRegistry
 	EnablePprof      bool
 }
 
@@ -49,11 +77,16 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 	router := gin.New()
 	router.HandleMethodNotAllowed = true
 
+	var observer middleware.HTTPObserver
+	if hasNonNilMetrics(deps.Metrics) {
+		observer = deps.Metrics
+	}
+
 	router.Use(
 		middleware.RequestID(),
 		middleware.SecurityHeaders(),
 		middleware.CORS(deps.AllowedOrigins),
-		middleware.StructuredLogger(deps.Logger, deps.Metrics),
+		middleware.StructuredLogger(deps.Logger, observer),
 		middleware.Recovery(deps.Logger),
 	)
 
@@ -66,11 +99,11 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 
 	router.GET("/health", deps.HealthHandler.Check)
 	router.GET("/metrics", func(c *gin.Context) {
-		m := deps.Metrics
-		if m == nil {
-			m = observability.NewMetrics()
+		text := emptyMetricsExposition
+		if hasNonNilMetrics(deps.Metrics) {
+			text = deps.Metrics.PrometheusText()
 		}
-		c.Data(http.StatusOK, "text/plain; version=0.0.4; charset=utf-8", []byte(m.PrometheusText()))
+		c.Data(http.StatusOK, "text/plain; version=0.0.4; charset=utf-8", []byte(text))
 	})
 	if deps.EnablePprof {
 		dbg := router.Group("/debug/pprof")

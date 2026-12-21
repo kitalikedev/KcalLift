@@ -11,6 +11,8 @@ import (
 	"github.com/go-playground/validator/v10"
 )
 
+var configValidator = validator.New()
+
 // Config holds runtime settings loaded from environment variables.
 type Config struct {
 	AppEnv               string        `validate:"required,oneof=development test staging production"`
@@ -110,8 +112,7 @@ func Load() (*Config, error) {
 
 // Validate enforces structural and domain bounds on Config fields.
 func (c *Config) Validate() error {
-	validate := validator.New()
-	if err := validate.Struct(c); err != nil {
+	if err := configValidator.Struct(c); err != nil {
 		return fmt.Errorf("invalid configuration: %w", err)
 	}
 	if c.SlowQueryThreshold <= 0 {
