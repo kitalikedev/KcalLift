@@ -22,10 +22,10 @@ import type {
   WorkoutRecommendation,
 } from "@/types/api";
 import {
-  buildMealTitleOrPortionPatch,
   type AnalyzeMealRequest,
   type KcalLiftApi,
 } from "../contract";
+import { buildMealTitleOrPortionPatch } from "../mealPatch";
 import {
   readRefreshToken,
   writeAccessToken,
@@ -57,7 +57,10 @@ type BackendWeightLogResult = {
   profile: UserProfile;
 };
 
-function persistSessionTokens(res: ApiEnvelope<AuthSession>): ApiEnvelope<AuthSession> {
+function persistSessionTokens(
+  res: ApiEnvelope<AuthSession>,
+  defaultOnboardingCompleted = true,
+): ApiEnvelope<AuthSession> {
   if (!res.error && res.data) {
     writeAccessToken(res.data.access_token);
     writeRefreshToken(res.data.refresh_token);
@@ -66,61 +69,72 @@ function persistSessionTokens(res: ApiEnvelope<AuthSession>): ApiEnvelope<AuthSe
       data: {
         ...res.data,
         csrf_token: res.data.csrf_token ?? "",
-        onboarding_completed: res.data.onboarding_completed ?? true,
+        onboarding_completed:
+          res.data.onboarding_completed ?? defaultOnboardingCompleted,
       },
     };
   }
   return res;
 }
 
-export function createLiveOpenApiAdapter(
-  client: OpenApiClient,
-  fallbackAdapter: KcalLiftApi,
-): KcalLiftApi {
+function toSaveMealPayload(input: CreateMealInput) {
+  return {
+    logged_date: input.logged_date,
+    meal_type: input.meal_type,
+    title: input.title,
+    source: input.source,
+    raw_note: input.raw_note,
+    image_key: input.image_key ?? null,
+    ai_confidence: input.ai_confidence,
+    portion_multiplier: input.portion_multiplier,
+    items: input.items,
+  };
+}
+
+export type LiveOpenApiAdapter = {
+  auth: Omit<KcalLiftApi["auth"], "loginDemo">;
+  profile: Omit<KcalLiftApi["profile"], "previewTargets">;
+  dashboard: KcalLiftApi["dashboard"];
+  meals: KcalLiftApi["meals"];
+  workouts: KcalLiftApi["workouts"];
+};
+
+export function createLiveOpenApiAdapter(client: OpenApiClient): LiveOpenApiAdapter {
   return {
     auth: {
       async login(input: LoginInput) {
         const res = await client.post<AuthSession>("/auth/login", input);
-        return persistSessionTokens(res);
-      },
-      loginDemo() {
-        return fallbackAdapter.auth.loginDemo();
+        return persistSessionTokens(res, true);
       },
       async signup(input: SignupInput) {
         const res = await client.post<AuthSession>("/auth/register", {
           email: input.email,
           password: input.password,
         });
-        if (!res.error && res.data) {
-          writeAccessToken(res.data.access_token);
-          writeRefreshToken(res.data.refresh_token);
-          return {
-            ...res,
-            data: {
-              ...res.data,
-              csrf_token: res.data.csrf_token ?? "",
-              onboarding_completed: false,
-            },
-          };
-        }
-        return res;
+        return persistSessionTokens(res, false);
       },
       async logout() {
         const refreshToken = readRefreshToken();
-        writeAccessToken(null);
-        writeRefreshToken(null);
-        if (refreshToken) {
-          return client.post<{ logged_out: boolean }>("/auth/logout", {
-            refresh_token: refreshToken,
-          });
+        try {
+          if (refreshToken) {
+            return await client.post<{ logged_out: boolean }>("/auth/logout", {
+              refresh_token: refreshToken,
+            });
+          }
+          return {
+            data: { logged_out: true },
+            meta: { request_id: "req_logout_local" },
+            error: null,
+          };
+        } finally {
+          writeAccessToken(null);
+          writeRefreshToken(null);
         }
-        return fallbackAdapter.auth.logout();
       },
     },
 
     profile: {
       get: () => client.get<UserProfile>("/profile"),
-      previewTargets: (input) => fallbackAdapter.profile.previewTargets(input),
       completeOnboarding: (input: OnboardingPayloadInput) =>
         client.put<UserProfile>("/profile", {
           ...input,
@@ -197,13 +211,14 @@ export function createLiveOpenApiAdapter(
         const qs = params.toString();
         return client.get<MealLog[]>(`/meals${qs ? `?${qs}` : ""}`);
       },
-      create: (input: CreateMealInput) => client.post<MealLog>("/meals", input),
-      update: (id: string, patch: Partial<CreateMealInput>) =>
-        client.put<MealLog>(`/meals/${encodeURIComponent(id)}`, patch),
+      create: (input: CreateMealInput) =>
+        client.post<MealLog>("/meals", toSaveMealPayload(input)),
       updateTitleOrPortion: (meal, title, portionMultiplier) =>
         client.put<MealLog>(
           `/meals/${encodeURIComponent(meal.id)}`,
-          buildMealTitleOrPortionPatch(meal, title, portionMultiplier),
+          toSaveMealPayload(
+            buildMealTitleOrPortionPatch(meal, title, portionMultiplier),
+          ),
         ),
       async remove(id: string): Promise<ApiEnvelope<{ deleted_id: string }>> {
         const res = await client.del<{ deleted: boolean; id: string }>(

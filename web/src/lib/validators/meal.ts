@@ -35,6 +35,7 @@ export const createMealSchema = z.object({
   source: mealSourceSchema,
   raw_note: z.string().trim().max(500, "Note must be 500 characters or fewer."),
   image_url: z.string().nullable().default(null),
+  image_key: z.string().nullable().optional(),
   ai_confidence: z.enum(["high", "medium", "low"]).default("high"),
   portion_multiplier: z.number().min(0.25).max(2.5),
   items: z

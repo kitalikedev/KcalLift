@@ -1,6 +1,11 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { mockAdapter } from "../mock/mockAdapter";
-import { createOpenApiClient } from "./client";
+import {
+  createOpenApiClient,
+  readAccessToken,
+  readRefreshToken,
+  writeAccessToken,
+  writeRefreshToken,
+} from "./client";
 import { createLiveOpenApiAdapter } from "./liveAdapter";
 
 describe("OpenAPI HTTP client", () => {
@@ -101,12 +106,73 @@ describe("OpenAPI HTTP client", () => {
 
     const adapter = createLiveOpenApiAdapter(
       createOpenApiClient({ baseUrl: "http://localhost:8080/api/v1" }),
-      mockAdapter,
     );
     const res = await adapter.dashboard.getSummary("2026-12-21");
 
     expect(res.error).toBeNull();
     expect(res.data?.seven_day_trend[0]?.target).toBe(2250);
     expect(res.data?.training_context.program_id).toBe("Upper / Lower 4-Day");
+  });
+
+  it("sends Authorization header on live logout before clearing stored tokens and maps image_key on meal create", async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => store.set(k, v),
+        removeItem: (k: string) => store.delete(k),
+      },
+    });
+    writeAccessToken("access-live-123");
+    writeRefreshToken("refresh-live-456");
+
+    const fetchMock = vi.fn().mockImplementation(async () =>
+      new Response(
+        JSON.stringify({
+          data: { logged_out: true },
+          meta: { request_id: "req_1" },
+          error: null,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const adapter = createLiveOpenApiAdapter(
+      createOpenApiClient({ baseUrl: "http://localhost:8080/api/v1" }),
+    );
+
+    await adapter.meals.create({
+      logged_date: "2026-12-21",
+      meal_type: "lunch",
+      title: "Beef Pho",
+      source: "photo",
+      raw_note: "pho",
+      image_url: "blob:http://localhost:3000/123",
+      image_key: "meals/u1/abc.webp",
+      ai_confidence: "high",
+      portion_multiplier: 1,
+      items: [
+        {
+          food_ref_id: null,
+          name: "Beef Pho",
+          portion_text: "1 bowl",
+          calories: 480,
+          protein_g: 34,
+          carbs_g: 58,
+          fat_g: 12,
+          sort_order: 0,
+        },
+      ],
+    });
+    const mealBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(mealBody.image_key).toBe("meals/u1/abc.webp");
+    expect(mealBody.image_url).toBeUndefined();
+
+    await adapter.auth.logout();
+    const logoutHeaders = fetchMock.mock.calls[1]?.[1]?.headers as Headers;
+    expect(logoutHeaders.get("Authorization")).toBe("Bearer access-live-123");
+    expect(readAccessToken()).toBeNull();
+    expect(readRefreshToken()).toBeNull();
   });
 });

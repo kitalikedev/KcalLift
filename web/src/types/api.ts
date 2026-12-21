@@ -130,6 +130,7 @@ export type MealLog = {
   source: MealSource;
   raw_note: string;
   image_url: string | null;
+  image_key?: string | null;
   ai_confidence: AiConfidence;
   portion_multiplier: number;
   total_calories: number;
@@ -146,6 +147,7 @@ export type AnalyzeMealResult = {
   confidence: AiConfidence;
   is_fallback: boolean;
   fallback_reason: string | null;
+  image_key?: string | null;
   items: Omit<MealItem, "id">[];
 };
 

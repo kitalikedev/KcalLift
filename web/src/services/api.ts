@@ -8,7 +8,10 @@ import {
   writeAccessToken,
   writeRefreshToken,
 } from "./openapi/client";
-import { createLiveOpenApiAdapter } from "./openapi/liveAdapter";
+import {
+  createLiveOpenApiAdapter,
+  type LiveOpenApiAdapter,
+} from "./openapi/liveAdapter";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.trim() ?? "";
 
@@ -17,7 +20,7 @@ const openApiClient = API_BASE_URL
   : null;
 
 const liveAdapter = openApiClient
-  ? createLiveOpenApiAdapter(openApiClient, mockAdapter)
+  ? createLiveOpenApiAdapter(openApiClient)
   : null;
 
 function isNetworkUnavailable<T>(env: ApiEnvelope<T>): boolean {
@@ -27,20 +30,17 @@ function isNetworkUnavailable<T>(env: ApiEnvelope<T>): boolean {
   );
 }
 
-function canUseLiveApi(requireToken = true): boolean {
-  if (!liveAdapter || isDemoModeEnabled()) {
-    return false;
-  }
-  return requireToken ? Boolean(readAccessToken()) : true;
-}
-
 async function withLiveFallback<T>(
-  liveCall: () => Promise<ApiEnvelope<T>>,
+  liveCall: (live: LiveOpenApiAdapter) => Promise<ApiEnvelope<T>>,
   mockCall: () => Promise<ApiEnvelope<T>>,
   requireToken = true,
 ): Promise<ApiEnvelope<T>> {
-  if (canUseLiveApi(requireToken)) {
-    const res = await liveCall();
+  if (
+    liveAdapter &&
+    !isDemoModeEnabled() &&
+    (!requireToken || Boolean(readAccessToken()))
+  ) {
+    const res = await liveCall(liveAdapter);
     if (!isNetworkUnavailable(res)) {
       return res;
     }
@@ -55,20 +55,20 @@ export const kcalliftApi: KcalLiftApi = {
   auth: {
     login: (input) =>
       withLiveFallback(
-        () => liveAdapter!.auth.login(input),
+        (live) => live.auth.login(input),
         () => mockAdapter.auth.login(input),
         false,
       ),
     loginDemo: () => mockAdapter.auth.loginDemo(),
     signup: (input) =>
       withLiveFallback(
-        () => liveAdapter!.auth.signup(input),
+        (live) => live.auth.signup(input),
         () => mockAdapter.auth.signup(input),
         false,
       ),
     async logout() {
-      if (canUseLiveApi(true)) {
-        const res = await liveAdapter!.auth.logout();
+      if (liveAdapter && !isDemoModeEnabled() && readAccessToken()) {
+        const res = await liveAdapter.auth.logout();
         if (!isNetworkUnavailable(res)) {
           return res;
         }
@@ -81,84 +81,79 @@ export const kcalliftApi: KcalLiftApi = {
   profile: {
     get: () =>
       withLiveFallback(
-        () => liveAdapter!.profile.get(),
+        (live) => live.profile.get(),
         () => mockAdapter.profile.get(),
       ),
     previewTargets: (input) => mockAdapter.profile.previewTargets(input),
     completeOnboarding: (input) =>
       withLiveFallback(
-        () => liveAdapter!.profile.completeOnboarding(input),
+        (live) => live.profile.completeOnboarding(input),
         () => mockAdapter.profile.completeOnboarding(input),
       ),
     update: (input) =>
       withLiveFallback(
-        () => liveAdapter!.profile.update(input),
+        (live) => live.profile.update(input),
         () => mockAdapter.profile.update(input),
       ),
     listWeights: () =>
       withLiveFallback(
-        () => liveAdapter!.profile.listWeights(),
+        (live) => live.profile.listWeights(),
         () => mockAdapter.profile.listWeights(),
       ),
     logWeight: (input) =>
       withLiveFallback(
-        () => liveAdapter!.profile.logWeight(input),
+        (live) => live.profile.logWeight(input),
         () => mockAdapter.profile.logWeight(input),
       ),
   },
   dashboard: {
     getSummary: (date) =>
       withLiveFallback(
-        () => liveAdapter!.dashboard.getSummary(date),
+        (live) => live.dashboard.getSummary(date),
         () => mockAdapter.dashboard.getSummary(date),
       ),
   },
   meals: {
     list: (filters) =>
       withLiveFallback(
-        () => liveAdapter!.meals.list(filters),
+        (live) => live.meals.list(filters),
         () => mockAdapter.meals.list(filters),
       ),
     create: (input) =>
       withLiveFallback(
-        () => liveAdapter!.meals.create(input),
+        (live) => live.meals.create(input),
         () => mockAdapter.meals.create(input),
-      ),
-    update: (id, patch) =>
-      withLiveFallback(
-        () => liveAdapter!.meals.update(id, patch),
-        () => mockAdapter.meals.update(id, patch),
       ),
     updateTitleOrPortion: (meal, title, portionMultiplier) =>
       withLiveFallback(
-        () => liveAdapter!.meals.updateTitleOrPortion(meal, title, portionMultiplier),
+        (live) => live.meals.updateTitleOrPortion(meal, title, portionMultiplier),
         () => mockAdapter.meals.updateTitleOrPortion(meal, title, portionMultiplier),
       ),
     remove: (id) =>
       withLiveFallback(
-        () => liveAdapter!.meals.remove(id),
+        (live) => live.meals.remove(id),
         () => mockAdapter.meals.remove(id),
       ),
     analyzeMeal: (input) =>
       withLiveFallback(
-        () => liveAdapter!.meals.analyzeMeal(input),
+        (live) => live.meals.analyzeMeal(input),
         () => mockAdapter.meals.analyzeMeal(input),
       ),
   },
   workouts: {
     getRecommendation: () =>
       withLiveFallback(
-        () => liveAdapter!.workouts.getRecommendation(),
+        (live) => live.workouts.getRecommendation(),
         () => mockAdapter.workouts.getRecommendation(),
       ),
     listExercises: (filters) =>
       withLiveFallback(
-        () => liveAdapter!.workouts.listExercises(filters),
+        (live) => live.workouts.listExercises(filters),
         () => mockAdapter.workouts.listExercises(filters),
       ),
     toggleCompletion: (programId, dayIndex) =>
       withLiveFallback(
-        () => liveAdapter!.workouts.toggleCompletion(programId, dayIndex),
+        (live) => live.workouts.toggleCompletion(programId, dayIndex),
         () => mockAdapter.workouts.toggleCompletion(programId, dayIndex),
       ),
   },

@@ -4,62 +4,43 @@ import type { ApiEnvelope } from "@/types/api";
 const TOKEN_STORAGE_KEY = "kcallift_access_token";
 const REFRESH_TOKEN_STORAGE_KEY = "kcallift_refresh_token";
 
-export type OpenApiClientConfig = {
+type OpenApiClientConfig = {
   baseUrl: string;
   timeoutMs?: number;
 };
 
-export function readAccessToken(): string | null {
+function readStorageItem(key: string): string | null {
   if (typeof window === "undefined") {
     return null;
   }
   try {
-    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+    return window.localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-export function writeAccessToken(token: string | null): void {
+function writeStorageItem(key: string, value: string | null): void {
   if (typeof window === "undefined") {
     return;
   }
   try {
-    if (token) {
-      window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    if (value) {
+      window.localStorage.setItem(key, value);
     } else {
-      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+      window.localStorage.removeItem(key);
     }
   } catch {
     // Ignore storage quota or private-mode restrictions.
   }
 }
 
-export function readRefreshToken(): string | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-  try {
-    return window.localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function writeRefreshToken(token: string | null): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-  try {
-    if (token) {
-      window.localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, token);
-    } else {
-      window.localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
-    }
-  } catch {
-    // Ignore storage quota or private-mode restrictions.
-  }
-}
+export const readAccessToken = () => readStorageItem(TOKEN_STORAGE_KEY);
+export const writeAccessToken = (token: string | null) =>
+  writeStorageItem(TOKEN_STORAGE_KEY, token);
+export const readRefreshToken = () => readStorageItem(REFRESH_TOKEN_STORAGE_KEY);
+export const writeRefreshToken = (token: string | null) =>
+  writeStorageItem(REFRESH_TOKEN_STORAGE_KEY, token);
 
 function makeFallbackError<T>(code: string, message: string): ApiEnvelope<T> {
   return {
@@ -130,8 +111,6 @@ export function createOpenApiClient(config: OpenApiClientConfig) {
   }
 
   return {
-    baseUrl,
-    request,
     get: <T>(path: string) => request<T>(path, { method: "GET" }),
     post: <T>(path: string, body?: unknown) =>
       request<T>(path, {
