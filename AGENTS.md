@@ -42,6 +42,14 @@ Before writing or modifying any code, **ALWAYS** read the 5 core specification f
 
 ## 3. Clean Engineering Rules
 
+- **KISS, SOLID, DRY & YAGNI Discipline (Mandatory Across All Code)**:
+  - **KISS (Keep It Simple, Stupid)**: Prefer straightforward control flow, single-pass queries/fetches, reusable SDK/client instances, and language standard-library builtins over convoluted callback plumbing, over-segmented state hooks, or clever one-liners.
+  - **SOLID**:
+    - **SRP**: One cohesive domain responsibility per handler, service, repository, hook, and UI component (split by job, never by arbitrary line count).
+    - **OCP & LSP**: Extend behavior via clean interfaces/composition (`TDEECalculator`, `WorkoutScorer`, UI primitive props) and preserve consistent error/return contracts across implementations.
+    - **ISP & DIP**: Define narrow interfaces on the **consumer** side (`service`, `middleware`, `hooks` -> `KcalLiftApi`); never import `infrastructure` into `service`/`domain` or `services/mock` into production UI hooks, and never let HTTP handlers bypass `service` to call `repository` directly or own cache invalidation.
+  - **DRY (Don't Repeat Yourself)**: Maintain a single authoritative source for auth claim extraction, request binding/validation, domain-to-HTTP error mapping, UI form primitives (`Select`, `PasswordInput`, error banners), option constants, and validation helpers.
+  - **YAGNI (You Aren't Gonna Need It)**: Never ship unused config fields, uncalled repository/service methods, dead hook exports, unused UI variants, or half-wired infrastructure; reuse existing helpers -> stdlib -> installed dependencies before writing new code, and tag any deliberate temporary limit with `shortcut: <limit>, <upgrade trigger>`.
 - **Clean Architecture, Thin Client & 2-Repo API-First**:
   - **Backend (`backend/`)**: `Handler -> Service -> Repository -> Domain` + DI. 100% of business logic (TDEE, Workout Scoring, Closed-Loop Insight, Gemini AI) lives in the Go backend. Every endpoint goes through `/api/v1/*`, returns `{ data, meta, error }`, enforces JWT `Authorization: Bearer` with **Token Scopes**, and exports `openapi.json` (`swaggo/swag` + Scalar) for `web/` and future Repo 2 (`KcalLift-mobile`).
   - **Web (`web/`)**: `Component -> Hook -> Service` (**Thin Client**). TypeScript `strict: true`, zero `any` or `@ts-ignore`; validate forms/responses with `zod`; use `<Link prefetch>` & `next/dynamic`; consume types generated from `openapi.json`.
