@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ClosedLoopSyncCard } from "@/components/features/dashboard/ClosedLoopSyncCard";
 import { MacroRing } from "@/components/features/dashboard/MacroRing";
 import { MealHistorySection } from "@/components/features/dashboard/MealHistorySection";
@@ -10,6 +10,7 @@ import {
   Button,
   Card,
   CardHeader,
+  InlineErrorBanner,
   ProgressBar,
   SkeletonCard,
 } from "@/components/ui";
@@ -89,15 +90,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {error ? (
-        <Card variant="warning" className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-status-danger">{error}</p>
-          <Button variant="secondary" onClick={reload}>
-            <RefreshCw className="h-4 w-4" strokeWidth={1.75} />
-            Retry
-          </Button>
-        </Card>
-      ) : null}
+      {error ? <InlineErrorBanner message={error} onRetry={reload} /> : null}
 
       {isInitialLoading || !summary ? (
         <div className="space-y-4">

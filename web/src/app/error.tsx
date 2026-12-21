@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, RotateCcw } from "lucide-react";
+import { Badge, Button, Card, getButtonClassName } from "@/components/ui";
 
 type ErrorPageProps = {
   error: Error & { digest?: string };
@@ -11,10 +12,10 @@ type ErrorPageProps = {
 export default function ErrorPage({ error, reset }: ErrorPageProps) {
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-12 pb-[max(3rem,env(safe-area-inset-bottom))]">
-      <section
+      <Card
         role="alert"
         aria-labelledby="error-heading"
-        className="w-full max-w-md rounded-xl border border-border-subtle bg-bg-surface p-6 sm:p-8"
+        className="w-full max-w-md p-6 sm:p-8"
       >
         <div className="flex items-center justify-between">
           <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-border-subtle bg-bg-elevated text-status-danger">
@@ -24,9 +25,9 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
               aria-hidden="true"
             />
           </span>
-          <span className="rounded-md border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-xs font-medium text-status-danger tabular-nums">
+          <Badge tone="danger" mono>
             HTTP 500
-          </span>
+          </Badge>
         </div>
 
         <h1
@@ -47,24 +48,20 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
         ) : null}
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <button
-            type="button"
-            onClick={reset}
-            className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
-          >
+          <Button onClick={reset} className="flex-1">
             <RotateCcw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             Try Again
-          </button>
+          </Button>
           <Link
             href="/dashboard"
             prefetch
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border-subtle bg-bg-elevated px-4 text-sm font-medium text-text-primary transition-colors hover:border-border-strong"
+            className={getButtonClassName({ variant: "secondary" })}
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             Back to Dashboard
           </Link>
         </div>
-      </section>
+      </Card>
     </main>
   );
 }

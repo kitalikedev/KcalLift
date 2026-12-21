@@ -1,9 +1,9 @@
 "use client";
 
-import { CheckCircle2, LogOut, RefreshCw } from "lucide-react";
+import { CheckCircle2, LogOut } from "lucide-react";
 import { ProfileMetricsForm } from "@/components/features/profile/ProfileMetricsForm";
 import { WeightCheckInCard } from "@/components/features/profile/WeightCheckInCard";
-import { Button, Card, SkeletonCard } from "@/components/ui";
+import { Button, InlineErrorBanner, SkeletonCard } from "@/components/ui";
 import { useProfile } from "@/hooks/useProfile";
 import { formatNumber } from "@/lib/format";
 
@@ -46,15 +46,7 @@ export default function ProfilePage() {
         </Button>
       </div>
 
-      {error ? (
-        <Card variant="warning" className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-status-danger">{error}</p>
-          <Button variant="secondary" onClick={reload}>
-            <RefreshCw className="h-4 w-4" strokeWidth={1.75} />
-            Retry
-          </Button>
-        </Card>
-      ) : null}
+      {error ? <InlineErrorBanner message={error} onRetry={reload} /> : null}
 
       {statusMessage ? (
         <div

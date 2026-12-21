@@ -1,26 +1,24 @@
 "use client";
 
 import { Dumbbell, Search } from "lucide-react";
-import { Badge, Button, Card, EmptyState, Input } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Input, Select } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import {
+  EQUIPMENT_OPTIONS,
+  EXPERIENCE_OPTIONS,
+  MUSCLE_GROUP_OPTIONS,
+} from "@/lib/constants/fitness-options";
 import type { ExerciseFilterInput } from "@/lib/validators";
 import type { Equipment, Exercise, ExperienceLevel, MuscleGroup } from "@/types/api";
 
 const MUSCLE_FILTERS: ReadonlyArray<{ value: MuscleGroup | "all"; label: string }> = [
   { value: "all", label: "All Muscles" },
-  { value: "chest", label: "Chest" },
-  { value: "back", label: "Back" },
-  { value: "legs", label: "Legs" },
-  { value: "shoulders", label: "Shoulders" },
-  { value: "arms", label: "Arms" },
-  { value: "core", label: "Core" },
+  ...MUSCLE_GROUP_OPTIONS,
 ];
 
 const EQUIPMENT_FILTERS: ReadonlyArray<{ value: Equipment | "all"; label: string }> = [
   { value: "all", label: "All Equipment" },
-  { value: "full_gym", label: "Full Gym" },
-  { value: "home_dumbbell", label: "Home Dumbbell" },
-  { value: "bodyweight", label: "Bodyweight" },
+  ...EQUIPMENT_OPTIONS,
 ];
 
 const DIFFICULTY_FILTERS: ReadonlyArray<{
@@ -28,9 +26,7 @@ const DIFFICULTY_FILTERS: ReadonlyArray<{
   label: string;
 }> = [
   { value: "all", label: "All Levels" },
-  { value: "beginner", label: "Beginner" },
-  { value: "intermediate", label: "Intermediate" },
-  { value: "advanced", label: "Advanced" },
+  ...EXPERIENCE_OPTIONS,
 ];
 
 type ExerciseLibraryTabProps = {
@@ -95,48 +91,38 @@ export function ExerciseLibraryTab({
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <span className="text-xs font-medium text-text-secondary">
-              Equipment
-            </span>
-            <select
-              aria-label="Filter by equipment"
-              value={filters.equipment}
-              onChange={(e) =>
-                onUpdateFilter("equipment", e.target.value as Equipment | "all")
-              }
-              className="min-h-11 w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 text-sm text-text-primary focus:border-accent focus:outline-none"
-            >
-              {EQUIPMENT_FILTERS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label="Equipment"
+            aria-label="Filter by equipment"
+            value={filters.equipment}
+            onChange={(e) =>
+              onUpdateFilter("equipment", e.target.value as Equipment | "all")
+            }
+          >
+            {EQUIPMENT_FILTERS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </Select>
 
-          <div className="space-y-1.5">
-            <span className="text-xs font-medium text-text-secondary">
-              Difficulty
-            </span>
-            <select
-              aria-label="Filter by difficulty"
-              value={filters.difficulty}
-              onChange={(e) =>
-                onUpdateFilter(
-                  "difficulty",
-                  e.target.value as ExperienceLevel | "all",
-                )
-              }
-              className="min-h-11 w-full rounded-lg border border-border-subtle bg-bg-elevated px-3 text-sm text-text-primary focus:border-accent focus:outline-none"
-            >
-              {DIFFICULTY_FILTERS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label="Difficulty"
+            aria-label="Filter by difficulty"
+            value={filters.difficulty}
+            onChange={(e) =>
+              onUpdateFilter(
+                "difficulty",
+                e.target.value as ExperienceLevel | "all",
+              )
+            }
+          >
+            {DIFFICULTY_FILTERS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </Select>
         </div>
 
         <div className="flex items-center justify-between text-xs text-text-muted">
