@@ -8,6 +8,8 @@ import {
   loginSchema,
   onboardingPayloadSchema,
   signupSchema,
+  updateProfileSchema,
+  zodIssuesToFieldErrors,
 } from "./index";
 
 describe("zod validators", () => {
@@ -124,5 +126,28 @@ describe("zod validators", () => {
         error: { code: "BAD_REQUEST", message: "Invalid input" },
       }).success,
     ).toBe(true);
+  });
+
+  it("maps Zod errors to first message per top-level field and validates updateProfileSchema", () => {
+    const parsed = updateProfileSchema.safeParse({
+      display_name: "A",
+      sex: "male",
+      age: 12,
+      height_cm: 174,
+      current_weight_kg: 74.5,
+      activity_level: "moderate",
+      goal: "cut",
+      experience_level: "intermediate",
+      equipment: "full_gym",
+      workout_days_per_week: 7,
+    });
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      const errors = zodIssuesToFieldErrors(parsed.error);
+      expect(errors.display_name).toBe("Display name must be at least 2 characters.");
+      expect(errors.age).toBe("Minimum supported age is 14.");
+      expect(errors.workout_days_per_week).toBe("Maximum 6 training days per week.");
+      expect(errors.height_cm).toBeUndefined();
+    }
   });
 });

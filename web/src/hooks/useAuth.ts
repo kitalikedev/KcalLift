@@ -3,10 +3,17 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { setDemoModeEnabled } from "@/hooks/useDemoMode";
-import { loginSchema, signupSchema, type LoginInput, type SignupInput } from "@/lib/validators";
+import {
+  loginSchema,
+  signupSchema,
+  zodIssuesToFieldErrors,
+  type FieldErrors,
+  type LoginInput,
+  type SignupInput,
+} from "@/lib/validators";
 import { kcalliftApi } from "@/services/api";
 
-export type FieldErrors = Record<string, string>;
+export type { FieldErrors };
 
 export function useAuth() {
   const router = useRouter();
@@ -25,12 +32,7 @@ export function useAuth() {
       clearErrors();
       const parsed = loginSchema.safeParse(values);
       if (!parsed.success) {
-        const nextErrors: FieldErrors = {};
-        for (const issue of parsed.error.issues) {
-          const key = String(issue.path[0] ?? "");
-          if (key && !nextErrors[key]) nextErrors[key] = issue.message;
-        }
-        setFieldErrors(nextErrors);
+        setFieldErrors(zodIssuesToFieldErrors(parsed.error));
         return false;
       }
 
@@ -73,12 +75,7 @@ export function useAuth() {
       clearErrors();
       const parsed = signupSchema.safeParse(values);
       if (!parsed.success) {
-        const nextErrors: FieldErrors = {};
-        for (const issue of parsed.error.issues) {
-          const key = String(issue.path[0] ?? "");
-          if (key && !nextErrors[key]) nextErrors[key] = issue.message;
-        }
-        setFieldErrors(nextErrors);
+        setFieldErrors(zodIssuesToFieldErrors(parsed.error));
         return false;
       }
 

@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { notifyProfileUpdated } from "@/hooks/useProfileTargets";
 import { showToast } from "@/hooks/useToast";
-import { createWeightLogSchema, updateProfileSchema } from "@/lib/validators";
 import { formatIsoDate } from "@/lib/date";
+import { formatNumber } from "@/lib/format";
+import { createWeightLogSchema, updateProfileSchema } from "@/lib/validators";
 import { kcalliftApi } from "@/services/api";
 import type { UserProfile, WeightLog } from "@/types/api";
 
@@ -114,7 +115,7 @@ export function useProfile() {
       notifyProfileUpdated();
       showToast({
         title: "Profile & targets updated",
-        description: `Daily target: ${res.data.target_calories.toLocaleString()} kcal (TDEE ${res.data.tdee.toLocaleString()} kcal).`,
+        description: `Daily target: ${formatNumber(res.data.target_calories)} kcal (TDEE ${formatNumber(res.data.tdee)} kcal).`,
         tone: "success",
       });
       setStatusMessage("Profile & TDEE targets recalculated and saved.");

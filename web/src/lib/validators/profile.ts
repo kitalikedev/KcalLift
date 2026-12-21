@@ -1,28 +1,9 @@
 import { z } from "zod";
-import {
-  activityLevelSchema,
-  equipmentSchema,
-  experienceLevelSchema,
-  goalSchema,
-  sexSchema,
-} from "./onboarding";
+import { onboardingStep1Schema, onboardingStep2Schema } from "./onboarding";
 
-export const updateProfileSchema = z.object({
-  display_name: z
-    .string()
-    .trim()
-    .min(2, "Display name must be at least 2 characters.")
-    .max(50),
-  sex: sexSchema,
-  age: z.number().int().min(14).max(90),
-  height_cm: z.number().min(120).max(240),
-  current_weight_kg: z.number().min(35).max(250),
-  activity_level: activityLevelSchema,
-  goal: goalSchema,
-  experience_level: experienceLevelSchema,
-  equipment: equipmentSchema,
-  workout_days_per_week: z.number().int().min(2).max(6),
-});
+export const updateProfileSchema = onboardingStep1Schema.merge(
+  onboardingStep2Schema,
+);
 
 export const createWeightLogSchema = z.object({
   weight_kg: z
