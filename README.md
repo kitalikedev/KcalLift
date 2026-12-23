@@ -47,7 +47,7 @@ docker compose exec backend kcallift-seed
 
 ### 2.1. Architecture Highlights
 - **Two-Repo API-First Design**: Repo 1 (`KcalLift`: `backend/` + `web/`) acts as the **Single Source of Truth**. All business logic lives in the Go backend (**Thin Client** on Web), exposing versioned `/api/v1/*` JSON endpoints (`{ data, meta, error }`) and an embedded OpenAPI `3.0.3` spec (`backend/docs/openapi.json`) so future Repo 2 (`KcalLift-mobile` — React Native Expo for iOS & Android) consumes the same contract with zero backend refactoring.
-- **Resilient User Experience**: Dark Athletic Minimalism UI with Liquid Glass navigation chrome, client-side WebP compression (`< 500KB`), a real-time **Human-in-the-Loop portion slider (`0.25x`–`2.50x`)**, **Closed-Loop Nutrition ↔ Training Sync**, and automatic **Demo Fallback** when external AI calls time out (`> 3.5s`) or run offline.
+- **Resilient User Experience**: Single-font (`Plus Jakarta Sans` + `tabular-nums`) Periwinkle-Violet & Teal **Liquid Glass** UI supporting both Obsidian Dark and Pearlescent Light modes, client-side WebP compression (`< 500KB`), a real-time **Human-in-the-Loop portion slider (`0.25x`–`2.50x`)**, tactile hover/click motion, **Closed-Loop Nutrition ↔ Training Sync**, and automatic **Demo Fallback** when external AI calls time out (`> 3.5s`) or run offline.
 
 ### 2.2. Tech Stack
 
@@ -59,7 +59,7 @@ docker compose exec backend kcallift-seed
 | **Auth & API Docs** | HS256 JWT Access/Refresh Tokens with rotation & **Token Scopes** (`read:meals`, `write:meals`, `ai:analyze`, `admin`, ...), `bcrypt`, double-submit CSRF, embedded OpenAPI `3.0.3` + Scalar UI (`/docs`) |
 | **External AI & Storage** | `google.golang.org/genai` `v1.85` (`gemini-2.5-flash` Structured JSON Output + `3.5s` timeout/retry/fallback), S3-compatible endpoint health (MinIO dev / R2 prod) + path-guarded local fallback |
 | **Monitoring & Caching** | Redis 7 (`go-redis/v9` fail-soft + `ETag`/`304` + prefix invalidation + fixed-window rate limit), `log/slog` JSON logs, webhook alerter, GORM Slow Query Alert (`> 200ms`), `pprof` (`admin`, non-prod), Prometheus + Grafana |
-| **Testing & DevOps** | Go `testing` + `httptest` + SQLite in-memory GORM integration tests (`71.4%` coverage), Vitest `5.1` (`17/17` tests), multi-stage non-root `Dockerfile`s, GitHub Actions CI |
+| **Testing & DevOps** | Go `testing` + `httptest` + SQLite in-memory GORM integration tests (`75.3%` coverage), Vitest `5.1` (`23/23` tests), Playwright E2E (`5/5` specs), multi-stage non-root `Dockerfile`s, GitHub Actions CI |
 
 ---
 
@@ -74,21 +74,29 @@ docker compose exec backend kcallift-seed
 
 ### Live Application Previews
 
-| Editorial Landing (`/`) | Daily Dashboard & Closed-Loop Sync (`/dashboard`) |
+| Editorial Landing — Dark (`/`) | Editorial Landing — Light (`/`) |
 | :---: | :---: |
-| ![Editorial Landing](docs/screenshots/landing.png) | ![Daily Dashboard and Closed-Loop Sync](docs/screenshots/dashboard.png) |
+| ![Editorial Landing Dark](docs/screenshots/landing.png) | ![Editorial Landing Light](docs/screenshots/landing-light.png) |
 
-| Dual-Mode Calorie Logger & Portion Slider (`/log`) | Adaptive Workouts Split (`/workouts`) |
+| Daily Dashboard — Dark (`/dashboard`) | Daily Dashboard — Light (`/dashboard`) |
 | :---: | :---: |
-| ![Calorie Logger and Portion Slider](docs/screenshots/ai-logger.png) | ![Adaptive Workouts Split](docs/screenshots/workouts.png) |
+| ![Daily Dashboard Dark](docs/screenshots/dashboard.png) | ![Daily Dashboard Light](docs/screenshots/dashboard-light.png) |
 
-| Dynamic Exercise Library (`/workouts`) | Profile, Weight Check-In & TDEE (`/profile`) |
+| Dual-Mode Calorie Logger & Portion Slider (`/log`) | Mobile Dashboard (`390px`) |
 | :---: | :---: |
-| ![Dynamic Exercise Library](docs/screenshots/exercise-library.png) | ![Profile and TDEE Breakdown](docs/screenshots/profile.png) |
+| ![Calorie Logger and Portion Slider](docs/screenshots/ai-logger.png) | ![Mobile Dashboard](docs/screenshots/dashboard-mobile.png) |
 
-| Scalar OpenAPI 3.0.3 Reference (`/docs`) | Grafana + Prometheus Metrics (`:3001`) |
+| Adaptive Workouts Split (`/workouts`) | Dynamic Exercise Library (`/workouts`) |
 | :---: | :---: |
-| ![Scalar OpenAPI Docs](docs/screenshots/api-docs.png) | ![Grafana Prometheus Monitoring](docs/screenshots/grafana.png) |
+| ![Adaptive Workouts Split](docs/screenshots/workouts.png) | ![Dynamic Exercise Library](docs/screenshots/exercise-library.png) |
+
+| Profile, Weight Sparkline & TDEE (`/profile`) | Scalar OpenAPI 3.0.3 Reference (`/docs`) |
+| :---: | :---: |
+| ![Profile and TDEE Breakdown](docs/screenshots/profile.png) | ![Scalar OpenAPI Docs](docs/screenshots/api-docs.png) |
+
+| Grafana + Prometheus Metrics (`:3001`) |
+| :---: |
+| ![Grafana Prometheus Monitoring](docs/screenshots/grafana.png) |
 
 <details>
 <summary><strong>Initial Figma Wireframe Sheets (Design Archive)</strong></summary>
@@ -113,8 +121,9 @@ docker compose exec backend kcallift-seed
 
 | Check | Command | Latest Result |
 | :--- | :--- | :--- |
-| **Go Backend** | `go vet ./... && go test -race -coverpkg=./... ./... && go build ./...` | Passing (**`71.4%`** total coverage, CI enforces `> 70%`) |
-| **Web Client** | `pnpm typecheck && pnpm lint && pnpm test && pnpm build` | Passing (**`17/17`** Vitest tests, **`11/11`** routes) |
+| **Go Backend** | `go vet ./... && go test -race -coverpkg=./... ./... && go build ./...` | Passing (**`75.3%`** total coverage, CI enforces `> 70%`) |
+| **Web Client** | `pnpm typecheck && pnpm lint && pnpm test && pnpm build` | Passing (**`23/23`** Vitest tests, **`11/11`** routes) |
+| **Playwright E2E** | `pnpm test:e2e` | Passing (**`5/5`** core journeys, Dark/Light & `375px`/`1440px`) |
 | **Docker Compose** | `docker compose --profile monitoring --profile app config --quiet` | Valid (`postgres`, `redis`, `minio`, `backend`, `web`, `prometheus`, `grafana`) |
 
 ---
