@@ -3,7 +3,7 @@
 import { CheckCircle2, LogOut } from "lucide-react";
 import { ProfileMetricsForm } from "@/components/features/profile/ProfileMetricsForm";
 import { WeightCheckInCard } from "@/components/features/profile/WeightCheckInCard";
-import { Button, InlineErrorBanner, SkeletonCard } from "@/components/ui";
+import { Button, InlineErrorBanner, ProfileSkeleton } from "@/components/ui";
 import { useProfile } from "@/hooks/useProfile";
 import { formatNumber } from "@/lib/format";
 
@@ -64,7 +64,7 @@ export default function ProfilePage() {
                 {formatNumber(targetDelta.nextTdee)} kcal
               </span>{" "}
               &bull; Target {formatNumber(targetDelta.prevCalories)} &rarr;{" "}
-              <span className="font-semibold text-accent">
+              <span className="font-semibold text-accent-text">
                 {formatNumber(targetDelta.nextCalories)} kcal
               </span>
             </p>
@@ -73,29 +73,30 @@ export default function ProfilePage() {
       ) : null}
 
       {isLoading || !profile ? (
-        <div className="space-y-4">
-          <SkeletonCard />
-          <SkeletonCard />
-        </div>
+        <ProfileSkeleton />
       ) : (
-        <>
-          <WeightCheckInCard
-            currentWeightKg={profile.current_weight_kg}
-            weightKg={weightKg}
-            weightNote={weightNote}
-            weights={weights}
-            isLoggingWeight={isLoggingWeight}
-            onWeightChange={setWeightKg}
-            onNoteChange={setWeightNote}
-            onLogWeight={() => void logWeight()}
-          />
-          <ProfileMetricsForm
-            profile={profile}
-            isSavingProfile={isSavingProfile}
-            onUpdateField={updateField}
-            onSaveProfile={() => void saveProfile()}
-          />
-        </>
+        <div className="grid items-start gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <WeightCheckInCard
+              currentWeightKg={profile.current_weight_kg}
+              weightKg={weightKg}
+              weightNote={weightNote}
+              weights={weights}
+              isLoggingWeight={isLoggingWeight}
+              onWeightChange={setWeightKg}
+              onNoteChange={setWeightNote}
+              onLogWeight={() => void logWeight()}
+            />
+          </div>
+          <div className="lg:col-span-7">
+            <ProfileMetricsForm
+              profile={profile}
+              isSavingProfile={isSavingProfile}
+              onUpdateField={updateField}
+              onSaveProfile={() => void saveProfile()}
+            />
+          </div>
+        </div>
       )}
     </div>
   );
