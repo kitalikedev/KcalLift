@@ -13,7 +13,7 @@
 | **Validation & Security** | `go-playground/validator/v10` + string/HTML sanitization + **CSRF Protection** | Server-side validation, XSS/SQLi/CSRF defenses |
 | **Auth & Token Scopes** | **JWT** (`golang-jwt/jwt/v5`, Access + Refresh Token with **`scopes`** claim) + `bcrypt` + **RBAC** | Stateless AuthN/AuthZ shared across Web and future Mobile |
 | **API Docs & Contract** | Embedded OpenAPI `3.0.3` (`backend/docs/openapi.json`) + **Scalar** (`/docs`) + `API_DOCS.md` | Versioned OpenAPI spec for Web & Repo 2 client codegen |
-| **External AI API** | **`google.golang.org/genai`** (`gemini-2.5-flash`) | Multimodal Vision + Text Structured JSON Output, `context.WithTimeout`, Demo Fallback |
+| **External AI API** | **`google.golang.org/genai`** (`gemini-3.5-flash-lite`) | Multimodal Vision + Text Structured JSON Output, `context.WithTimeout` (`10s`), Demo Fallback |
 | **Observability & Alerts** | `log/slog`, **Error Reporting Webhook**, **GORM Slow Query Alert Hook (`> 200ms`)**, `pprof`, **Prometheus + Grafana** | Structured JSON logs, critical alerts, slow-query tracking, CPU/RAM/Disk/Network monitoring |
 | **Scalability & Caching** | **Goroutines Worker Pool**, **Redis 7** (`go-redis/v9`), **HTTP Cache Headers (`Cache-Control`, `ETag`)** + **Cache Invalidation** | Async image upload, cached workouts/dashboard, write-through invalidation, zero N+1 queries |
 | **Object Storage** | **S3-Compatible** (**Cloudflare R2** prod / **MinIO** dev, local disk fallback) | Private meal photo storage (WebP `< 500KB`) with signed URL access |
