@@ -22,6 +22,13 @@ test.describe("KcalLift Core End-to-End Journeys", () => {
       page.getByRole("heading", { name: /Fuel Your Training/i }),
     ).toBeVisible();
 
+    // Verify Dark <-> Light theme toggle updates document theme attribute
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.getByRole("button", { name: /Switch to light mode/i }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await page.getByRole("button", { name: /Switch to dark mode/i }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
     await signInAsDemoAthlete(page);
     await expect(page.getByText("Meal History")).toBeVisible();
     expect(errors).toEqual([]);
@@ -74,7 +81,7 @@ test.describe("KcalLift Core End-to-End Journeys", () => {
       page.getByRole("heading", { name: "Workouts" }),
     ).toBeVisible();
 
-    await page.getByRole("button", { name: "Exercise Library" }).click();
+    await page.getByRole("tab", { name: /Exercise Library/i }).click();
     await page.getByRole("button", { name: "Back" }).click();
     await page.getByLabel("Search exercises").fill("Lat");
 
@@ -93,6 +100,12 @@ test.describe("KcalLift Core End-to-End Journeys", () => {
     await page.getByLabel("Weight", { exact: true }).first().fill("72.5");
     await page.getByRole("button", { name: "Log Weight" }).click();
     await expect(page.getByText(/Logged 72\.5 kg/i).first()).toBeVisible();
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const hasDesktopOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(hasDesktopOverflow).toBe(false);
 
     await page.setViewportSize({ width: 375, height: 812 });
     const hasOverflow = await page.evaluate(

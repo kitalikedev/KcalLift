@@ -89,21 +89,21 @@ export function WorkflowShowcase() {
       aria-label="How KcalLift works"
       className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14 lg:px-8"
     >
-      <div className="glass-surface rounded-2xl p-5 sm:p-7">
-        <div className="flex flex-col gap-4 border-b border-white/10 pb-5 md:flex-row md:items-end md:justify-between">
-          <div className="space-y-1.5">
-            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
-              How KcalLift Works
-            </p>
+      <div className="glass-surface rounded-[28px] p-5 sm:p-8">
+        <div className="flex flex-col gap-4 border-b border-border-subtle pb-5 md:flex-row md:items-end md:justify-between">
+          <div className="space-y-1">
             <h2 className="text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
               Three Connected Steps From Plate to Barbell
             </h2>
+            <p className="text-sm text-text-secondary">
+              Explore the core daily loop before signing in.
+            </p>
           </div>
 
           <div
             role="tablist"
             aria-label="Product workflow steps"
-            className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-bg-canvas/70 p-1"
+            className="grid grid-cols-3 gap-1.5 rounded-full border border-border-subtle bg-bg-elevated/80 p-1"
           >
             {WORKFLOW_STEPS.map((step) => {
               const selected = step.id === active.id;
@@ -115,15 +115,12 @@ export function WorkflowShowcase() {
                   aria-selected={selected}
                   onClick={() => setActiveId(step.id)}
                   className={cn(
-                    "min-h-10 min-w-0 cursor-pointer overflow-hidden rounded-lg px-3 py-1.5 text-left text-xs font-medium transition-all duration-150",
+                    "min-h-11 min-w-0 cursor-pointer overflow-hidden rounded-full px-3.5 text-center text-xs font-medium transition-all duration-150",
                     selected
-                      ? "bg-accent font-semibold text-accent-fg"
-                      : "text-text-secondary hover:bg-white/[0.04] hover:text-text-primary",
+                      ? "pill-cta font-semibold"
+                      : "text-text-secondary hover:text-text-primary",
                   )}
                 >
-                  <span className="block font-mono text-[10px] opacity-80">
-                    Step {step.stepNumber}
-                  </span>
                   <span className="block truncate">{step.label}</span>
                 </button>
               );
@@ -133,10 +130,10 @@ export function WorkflowShowcase() {
 
         <div
           key={active.id}
-          className="animate-fade-slide-up mt-6 grid items-center gap-6 lg:grid-cols-12"
+          className="animate-fade-slide-up mt-7 grid items-center gap-8 lg:grid-cols-12"
         >
           <div className="space-y-4 lg:col-span-6">
-            <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-accent/35 bg-accent/10 text-accent">
+            <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-accent/30 bg-accent/15 text-accent-text">
               <ActiveIcon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
             </div>
 
@@ -149,10 +146,10 @@ export function WorkflowShowcase() {
 
             <ul className="space-y-2 pt-1 text-xs text-text-secondary">
               {active.highlights.map((point) => (
-                <li key={point} className="flex items-center gap-2">
+                <li key={point} className="flex items-center gap-2.5">
                   <span
                     aria-hidden="true"
-                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-text"
                   />
                   <span>{point}</span>
                 </li>
@@ -163,71 +160,68 @@ export function WorkflowShowcase() {
               <Link
                 href={active.ctaHref}
                 prefetch
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-accent-fg transition-all duration-150 hover:bg-accent-hover active:scale-[0.98]"
+                className="pill-cta inline-flex min-h-11 items-center gap-2 rounded-full px-6 text-sm font-semibold transition-all duration-150 hover:brightness-105 active:scale-[0.98]"
               >
                 {active.ctaLabel}
-                <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <ArrowRight className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
               </Link>
             </div>
           </div>
 
           <div className="lg:col-span-6">
             {active.id === "tdee" ? (
-              <div className="rounded-xl border border-white/10 bg-bg-canvas/75 p-5 space-y-4">
+              <div className="glass-hero rounded-2xl p-6 space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs uppercase tracking-wider text-text-muted">
+                  <span className="text-xs font-semibold text-text-secondary">
                     Sample Profile Readout
                   </span>
-                  <Badge tone="accent" mono>
-                    Cut • -400 kcal
-                  </Badge>
+                  <Badge tone="accent">Cut &bull; -400 kcal</Badge>
                 </div>
-                <div className="grid grid-cols-2 gap-3 font-mono text-xs tabular-nums sm:grid-cols-4">
-                  <div className="rounded-lg border border-border-subtle bg-bg-elevated p-3">
-                    <p className="text-text-muted">BMR</p>
-                    <p className="mt-1 text-base font-bold text-text-primary">1,708</p>
+                <div className="grid grid-cols-2 gap-4 tabular-nums sm:grid-cols-4">
+                  <div>
+                    <p className="text-xs text-text-muted">BMR</p>
+                    <p className="mt-1 text-lg font-bold text-text-primary">1,708</p>
                   </div>
-                  <div className="rounded-lg border border-border-subtle bg-bg-elevated p-3">
-                    <p className="text-text-muted">TDEE</p>
-                    <p className="mt-1 text-base font-bold text-text-primary">2,647</p>
+                  <div>
+                    <p className="text-xs text-text-muted">TDEE</p>
+                    <p className="mt-1 text-lg font-bold text-text-primary">2,647</p>
                   </div>
-                  <div className="rounded-lg border border-accent/40 bg-bg-elevated p-3">
-                    <p className="text-text-muted">Daily Budget</p>
-                    <p className="mt-1 text-base font-bold text-accent">2,250</p>
+                  <div>
+                    <p className="text-xs text-text-muted">Daily Budget</p>
+                    <p className="mt-1 text-lg font-bold text-accent-text">2,250</p>
                   </div>
-                  <div className="rounded-lg border border-border-subtle bg-bg-elevated p-3">
-                    <p className="text-text-muted">Protein Target</p>
-                    <p className="mt-1 text-base font-bold text-macro-protein">175g</p>
+                  <div>
+                    <p className="text-xs text-text-muted">Protein</p>
+                    <p className="mt-1 text-lg font-bold text-macro-protein">175g</p>
                   </div>
                 </div>
-                <p className="font-mono text-[11px] text-text-muted">
-                  Daily split: 175g Protein • 230g Carbs • 70g Fat
+                <p className="border-t border-border-subtle pt-3 text-xs text-text-secondary tabular-nums">
+                  Daily split: 175g Protein &bull; 230g Carbs &bull; 70g Fat
                 </p>
               </div>
             ) : active.id === "logger" ? (
-              <div className="rounded-xl border border-white/10 bg-bg-canvas/75 p-5 space-y-4">
+              <div className="glass-hero rounded-2xl p-6 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Camera className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
+                    <Camera className="h-4 w-4 text-accent-text" strokeWidth={1.75} aria-hidden="true" />
                     <span className="text-sm font-semibold text-text-primary">
-                      Beef Pho Bowl (Interactive Preview)
+                      Beef Pho Bowl
                     </span>
                   </div>
-                  <Badge tone="success" mono>
-                    WebP Ready
-                  </Badge>
+                  <Badge tone="success">WebP Ready</Badge>
                 </div>
 
                 <Slider
                   label="Try Portion Slider Live"
                   value={demoMultiplier}
                   onChange={setDemoMultiplier}
+                  presets={[0.5, 1, 1.25, 1.5, 2]}
                 />
 
-                <div className="grid grid-cols-4 gap-2 border-t border-border-subtle pt-3 font-mono text-xs tabular-nums">
+                <div className="grid grid-cols-4 gap-2 border-t border-border-subtle pt-3 text-xs tabular-nums">
                   <div>
                     <p className="text-text-muted">Calories</p>
-                    <p className="mt-0.5 text-base font-bold text-accent">
+                    <p className="mt-0.5 text-base font-bold text-accent-text">
                       {formatNumber(previewCalories)}
                     </p>
                   </div>
@@ -252,22 +246,20 @@ export function WorkflowShowcase() {
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl border border-white/10 bg-bg-canvas/75 p-5 space-y-4">
+              <div className="glass-hero rounded-2xl p-6 space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
+                  <span className="text-xs font-semibold text-accent-text">
                     Closed-Loop Sync Active
                   </span>
-                  <Badge tone="success" mono>
-                    Match 96/100
-                  </Badge>
+                  <Badge tone="success">Match 96/100</Badge>
                 </div>
-                <p className="text-sm font-medium text-text-primary">
+                <p className="text-sm font-semibold text-text-primary">
                   Upper / Lower 4-Day &bull; Day 1 Upper Strength Completed
                 </p>
-                <p className="rounded-lg border border-accent/30 bg-accent/10 px-3.5 py-2.5 text-xs leading-relaxed text-text-primary">
+                <p className="border-t border-border-subtle pt-3 text-xs leading-relaxed text-text-secondary">
                   Training Day insight: 38g Protein remaining before dinner. Quick add{" "}
-                  <span className="font-semibold text-accent">150g Chicken Breast</span>{" "}
-                  or <span className="font-semibold text-accent">Greek Yogurt</span>.
+                  <span className="font-semibold text-accent-text">150g Chicken Breast</span>{" "}
+                  or <span className="font-semibold text-accent-text">Greek Yogurt</span>.
                 </p>
               </div>
             )}
