@@ -4,10 +4,10 @@ import { cn } from "@/lib/cn";
 export type CardVariant = "default" | "glass" | "accent" | "warning";
 
 const CARD_VARIANT_CLASSES: Record<CardVariant, string> = {
-  default: "border border-border-subtle bg-bg-surface",
+  default: "surface-card border border-border-subtle bg-bg-surface",
   glass: "glass-surface",
   accent: "glass-card-accent",
-  warning: "border border-status-warning/60 bg-bg-surface",
+  warning: "surface-card border border-status-warning/60 bg-bg-surface",
 };
 
 export type CardProps = HTMLAttributes<HTMLDivElement> & {

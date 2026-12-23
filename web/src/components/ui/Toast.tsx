@@ -77,9 +77,9 @@ export function ToastViewport() {
               type="button"
               aria-label="Dismiss notification"
               onClick={() => dismissToast(toast.id)}
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-white/5 hover:text-text-primary"
+              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-primary"
             >
-              <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
         );

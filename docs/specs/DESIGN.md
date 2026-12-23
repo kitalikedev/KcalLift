@@ -1,44 +1,45 @@
 # DESIGN.md — KcalLift Design System & UI Spec
 
-> **Aesthetic Direction**: **Dark Athletic Minimalism** (inspired by Hevy, Whoop, Linear)  
-> **Core Priorities**: High-contrast numeric clarity, effortless one-handed mobile ergonomics, resilient error/fallback states, and seamless translation to **Expo Mobile (`KcalLift-mobile`)** in Phase 2.
+> **Aesthetic Direction**: **Ambient Violet Athletic Minimalism** — Dual **Obsidian Dark** & **Crisp White Light** modes (inspired by Haulix telemetry workspaces & tactile mobile nutrition apps)  
+> **Core Priorities**: High-contrast numeric clarity, effortless one-handed mobile ergonomics, wide desktop telemetry bento layouts, resilient error/fallback states, and seamless translation to **Expo Mobile (`KcalLift-mobile`)** in Phase 2.
 
 ---
 
 ## 1. Anti-AI-Slop Rules (Strictly Enforced)
 
-1. **No neon purple/pink/cyan gradients** (`from-purple-500 to-pink-500`, aurora blurs, or mesh backgrounds).
+1. **Refined single-hue Ambient Violet only — zero rainbow/neon slop**: Allow a subtle, low-opacity single-hue top radial violet wash (`rgba(124, 58, 237, 0.08–0.16)`) for atmospheric depth; strictly ban neon purple-pink-cyan multi-stop gradients (`from-purple-500 to-pink-500`), aurora blobs, or mesh clutter.
 2. **No glowing neon box-shadows** around cards or action buttons.
-3. **Purposeful Liquid Glass only (zero gratuitous blur clutter)**: Reserve translucent blurred surfaces strictly for floating chrome, navigation bars/docks, sheets, toasts, and focal overlay cards — never stack blurred cards over dense data tables or reduce text contrast below WCAG AA (`4.5:1`).
+3. **Purposeful Liquid Glass only (zero gratuitous blur clutter)**: Reserve translucent blurred surfaces strictly for floating chrome, navigation rails/docks, top telemetry bars, sheets, toasts, and focal overlay pins — never stack blurred cards over dense data tables or reduce text contrast below WCAG AA (`4.5:1`).
 4. **No deeply nested cards**: Maximum 1 flat surface card layer separated by hairline `1px` borders and clean spacing.
 5. **No decorative emojis/stickers** in headings, navigation tabs, or buttons; use crisp monochrome `lucide-react` icons (`strokeWidth={1.75}`).
-6. **No pure `#000000` paired with pure `#FFFFFF`**: Avoid OLED halation by using deep Zinc surfaces and soft off-white ink.
+6. **No harsh `#000000` / `#FFFFFF` glare pairs**: Use deep Obsidian Zinc (`#09090B`) with soft off-white ink (`#F4F4F7`) in Dark Mode, and crisp Alabaster (`#F7F7FB`) + pure surface cards (`#FFFFFF`) with deep charcoal ink (`#111118`) in Light Mode.
 
 ---
 
-## 2. Design Tokens (Tailwind CSS v4 `@theme` & Platform-Agnostic)
+## 2. Design Tokens (Tailwind CSS v4 `@theme` & Dual Dark/Light Mode)
 
-Declared in `web/src/app/globals.css` via `@theme` (no `tailwind.config.js`), using semantic token names directly mappable to NativeWind / StyleSheet in Repo 2 (Expo):
+Declared in `web/src/app/globals.css` via `@theme` with `[data-theme="light"]` semantic overrides (no `tailwind.config.js`, zero duplicated `dark:` classes), directly mappable to NativeWind / StyleSheet in Repo 2 (Expo):
 
-| Role | CSS Token | Hex | Usage |
-| :--- | :--- | :--- | :--- |
-| **Canvas** | `--color-bg-canvas` | `#09090B` | Primary app background (Zinc 950) |
-| **Surface** | `--color-bg-surface` | `#111114` | Primary cards, nav bars |
-| **Elevated** | `--color-bg-elevated` | `#18181B` | Inputs, bottom sheets, skeletons, hover (Zinc 900) |
-| **Border Subtle** | `--color-border-subtle` | `#27272A` | Hairline card borders & dividers (Zinc 800) |
-| **Border Strong** | `--color-border-strong` | `#3F3F46` | Focused inputs & active borders (Zinc 700) |
-| **Text Primary** | `--color-text-primary` | `#F4F4F5` | Headings & primary metrics (Zinc 100) |
-| **Text Secondary** | `--color-text-secondary` | `#A1A1AA` | Supporting labels & subtitles (Zinc 400) |
-| **Text Muted** | `--color-text-muted` | `#71717A` | Units, placeholders, timestamps (Zinc 500) |
-| **Brand Accent** | `--color-accent` | `#BEF264` | **Volt Lime** — Primary CTAs, active tabs |
-| **Accent Hover** | `--color-accent-hover` | `#D9F99D` | Hover state for primary CTAs |
-| **Accent FG** | `--color-accent-fg` | `#09090B` | Text/icons on `--color-accent` (> 14:1 contrast) |
-| **Protein** | `--color-macro-protein` | `#38BDF8` | Protein ring & progress bar (Sky 400) |
-| **Carbs** | `--color-macro-carbs` | `#FBBF24` | Carbs ring & progress bar (Amber 400) |
-| **Fat** | `--color-macro-fat` | `#FB7185` | Fat ring & progress bar (Rose 400) |
-| **Success** | `--color-status-success` | `#34D399` | Completed workouts, hit targets |
-| **Warning** | `--color-status-warning` | `#F59E0B` | Low AI confidence, Demo Fallback badge |
-| **Danger** | `--color-status-danger` | `#F43F5E` | Validation errors, destructive actions |
+| Role | CSS Token | Obsidian Dark | Crisp Light | Usage |
+| :--- | :--- | :--- | :--- | :--- |
+| **Canvas** | `--color-bg-canvas` | `#09090B` | `#F7F7FB` | Primary app background + subtle top ambient violet wash |
+| **Surface** | `--color-bg-surface` | `#111115` | `#FFFFFF` | Primary cards, rail, panels |
+| **Elevated** | `--color-bg-elevated` | `#18181F` | `#EFEFF6` | Inputs, hover states, skeletons |
+| **Border Subtle** | `--color-border-subtle` | `#252530` | `#E3E3EE` | Hairline `1px` card borders & dividers |
+| **Border Strong** | `--color-border-strong` | `#3A3A4A` | `#C7C7DA` | Focused inputs & active borders |
+| **Text Primary** | `--color-text-primary` | `#F4F4F7` | `#111118` | Headings & primary metrics |
+| **Text Secondary** | `--color-text-secondary` | `#A1A1B2` | `#525266` | Supporting labels & subtitles |
+| **Text Muted** | `--color-text-muted` | `#717185` | `#72728A` | Units, placeholders, timestamps |
+| **Brand Accent (Fill)** | `--color-accent` | `#7C3AED` | `#6D28D9` | **Ambient Violet** — Primary CTAs, active tabs, arc fills (`>= 5.5:1` w/ white) |
+| **Accent Hover** | `--color-accent-hover` | `#8B5CF6` | `#5B21B6` | Hover state for primary CTAs |
+| **Accent Text/Stroke** | `--color-accent-text` | `#A78BFA` | `#6D28D9` | High-contrast violet text, active icons, chart highlights |
+| **Accent FG** | `--color-accent-fg` | `#FAFAFC` | `#FFFFFF` | Text/icons on `--color-accent` |
+| **Protein** | `--color-macro-protein` | `#38BDF8` | `#0284C7` | Protein progress bar & badge |
+| **Carbs** | `--color-macro-carbs` | `#FBBF24` | `#D97706` | Carbs progress bar & badge |
+| **Fat** | `--color-macro-fat` | `#FB7185` | `#E11D48` | Fat progress bar & badge |
+| **Success** | `--color-status-success` | `#34D399` | `#059669` | Completed workouts, hit targets |
+| **Warning** | `--color-status-warning` | `#F59E0B` | `#D97706` | Over-budget alert, low AI confidence, Demo Fallback |
+| **Danger** | `--color-status-danger` | `#F43F5E` | `#E11D48` | Validation errors, destructive actions |
 
 ### Typography, Spacing, Liquid Glass & Motion
 - **UI Font**: `Plus Jakarta Sans` (or `Inter`, loaded via `next/font/google`, weights `400/500/600/700`).
@@ -52,8 +53,8 @@ Declared in `web/src/app/globals.css` via `@theme` (no `tailwind.config.js`), us
 ## 3. Responsive Layout, Web Performance & Cross-Platform Readiness
 
 ### 3.1. Responsive Breakpoints
-- **Mobile (`< 768px`)**: `56px` compact top header + scrollable content + **4-tab Bottom Navigation Bar** (*Today*, *Log Meal* [Primary CTA], *Workouts*, *Profile*) with `pb-[env(safe-area-inset-bottom)]`.
-- **Desktop (`>= 768px`)**: Fixed `240px` left sidebar (`KcalLift` brand, 4 nav items, **Demo Mode** toggle, daily target summary) + centered `max-w-3xl` content column.
+- **Mobile (`< 768px`)**: `56px` compact Liquid Glass top header (Brand, Theme Toggle, Demo Mode) + scrollable content + floating **4-tab Bottom Navigation Dock** (*Today*, *Log Meal* [Elevated Centered Violet Focal CTA], *Workouts*, *Profile*) with `pb-[env(safe-area-inset-bottom)]`.
+- **Desktop (`>= 768px`)**: Fixed `72px` **Slim Icon Rail** on the left (KcalLift mark, 4 icon nav items with active violet indicator, Theme Toggle, Back to Home) + sticky **Top Telemetry KPI Strip** (live Daily Target, Macro Split, Goal badge, Theme Toggle, Demo Mode, `+ Log Meal` CTA) + wide `max-w-7xl` asymmetric Bento content column.
 
 ### 3.2. Cross-Platform Mobile Readiness (Repo 2 Expo — iOS & Android)
 - **Zero hover-only interactions**: Every edit, delete, and filter control must be directly tappable on touchscreens.

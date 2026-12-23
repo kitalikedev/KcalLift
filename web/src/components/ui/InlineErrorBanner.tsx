@@ -6,7 +6,7 @@ import { Card } from "./Card";
 
 type InlineErrorBannerProps = {
   message: string;
-  onRetry: () => void;
+  onRetry?: () => void;
 };
 
 export function InlineErrorBanner({
@@ -20,10 +20,12 @@ export function InlineErrorBanner({
       className="flex flex-wrap items-center justify-between gap-3"
     >
       <p className="text-sm text-status-danger">{message}</p>
-      <Button variant="secondary" onClick={onRetry}>
-        <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-        Retry
-      </Button>
+      {onRetry ? (
+        <Button variant="secondary" onClick={onRetry}>
+          <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          Retry
+        </Button>
+      ) : null}
     </Card>
   );
 }

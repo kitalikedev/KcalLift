@@ -13,7 +13,7 @@ export type BadgeTone =
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
   neutral: "border-border-subtle bg-bg-elevated text-text-secondary",
-  accent: "border-accent/50 bg-bg-elevated text-accent",
+  accent: "border-accent/40 bg-accent/12 text-accent-text",
   protein: "border-macro-protein/40 bg-bg-elevated text-macro-protein",
   carbs: "border-macro-carbs/40 bg-bg-elevated text-macro-carbs",
   fat: "border-macro-fat/40 bg-bg-elevated text-macro-fat",
