@@ -1,7 +1,15 @@
 "use client";
 
 import { Dumbbell, Search } from "lucide-react";
-import { Badge, Button, Card, EmptyState, Input, Select } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  SegmentedMeter,
+  Select,
+} from "@/components/ui";
 import { cn } from "@/lib/cn";
 import {
   EQUIPMENT_OPTIONS,
@@ -28,6 +36,12 @@ const DIFFICULTY_FILTERS: ReadonlyArray<{
   { value: "all", label: "All Levels" },
   ...EXPERIENCE_OPTIONS,
 ];
+
+const DIFFICULTY_LEVELS: Record<ExperienceLevel, number> = {
+  beginner: 2,
+  intermediate: 3,
+  advanced: 5,
+};
 
 type ExerciseLibraryTabProps = {
   exercises: Exercise[];
@@ -71,22 +85,26 @@ export function ExerciseLibraryTab({
           <span className="text-xs font-medium text-text-secondary">
             Muscle Group
           </span>
-          <div className="flex flex-wrap gap-2">
-            {MUSCLE_FILTERS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => onUpdateFilter("muscle_group", opt.value)}
-                className={cn(
-                  "min-h-10 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-colors",
-                  filters.muscle_group === opt.value
-                    ? "border-accent bg-bg-elevated text-accent"
-                    : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary",
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
+          <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            {MUSCLE_FILTERS.map((opt) => {
+              const active = filters.muscle_group === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onUpdateFilter("muscle_group", opt.value)}
+                  className={cn(
+                    "min-h-11 shrink-0 cursor-pointer rounded-full border px-3.5 text-xs font-medium transition-all duration-150",
+                    active
+                      ? "border-accent bg-accent font-semibold text-accent-fg"
+                      : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary",
+                  )}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -131,7 +149,7 @@ export function ExerciseLibraryTab({
               Showing {exercises.length} exercises
             </span>
             {isRefreshing ? (
-              <Badge tone="neutral" mono>
+              <Badge tone="accent" mono>
                 Updating...
               </Badge>
             ) : null}
@@ -156,37 +174,43 @@ export function ExerciseLibraryTab({
           }
         />
       ) : (
-        <div
-          className={`space-y-3 transition-opacity duration-200 ${
-            isRefreshing ? "opacity-65" : "opacity-100"
-          }`}
+        <Card
+          padded={false}
+          className={cn(
+            "divide-y divide-border-subtle transition-opacity duration-200",
+            isRefreshing ? "opacity-65" : "opacity-100",
+          )}
         >
           {exercises.map((ex) => (
-            <Card key={ex.id} className="space-y-2">
+            <div key={ex.id} className="space-y-2 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-text-primary">
-                  {ex.name}
-                </h3>
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold text-text-primary">
+                    {ex.name}
+                  </h3>
                   <Badge tone="accent" className="capitalize">
                     {ex.muscle_group}
                   </Badge>
                   <Badge tone="neutral" className="capitalize">
                     {ex.equipment.replace("_", " ")}
                   </Badge>
-                  <Badge tone="neutral" className="capitalize">
-                    {ex.difficulty}
-                  </Badge>
                 </div>
+                <SegmentedMeter
+                  level={DIFFICULTY_LEVELS[ex.difficulty] ?? 3}
+                  label={ex.difficulty}
+                  tone="accent"
+                />
               </div>
-              <p className="font-mono text-xs text-text-secondary tabular-nums">
+              <p className="font-mono text-xs text-accent-text tabular-nums">
                 {ex.default_sets} sets &times; {ex.default_reps} &bull; Rest{" "}
                 {ex.rest_sec}s
               </p>
-              <p className="text-xs leading-relaxed text-text-muted">{ex.cue}</p>
-            </Card>
+              <p className="text-xs leading-relaxed text-text-secondary">
+                {ex.cue}
+              </p>
+            </div>
           ))}
-        </div>
+        </Card>
       )}
     </div>
   );

@@ -72,10 +72,10 @@ export function ProfileMetricsForm({
                 type="button"
                 onClick={() => onUpdateField("sex", opt)}
                 className={cn(
-                  "min-h-11 cursor-pointer rounded-lg border text-sm font-medium capitalize transition-colors",
+                  "min-h-11 cursor-pointer rounded-xl border text-sm font-medium capitalize transition-colors",
                   profile.sex === opt
-                    ? "border-accent bg-bg-elevated text-accent"
-                    : "border-border-subtle bg-bg-elevated text-text-secondary",
+                    ? "border-accent bg-accent font-semibold text-accent-fg"
+                    : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary",
                 )}
               >
                 {opt}
@@ -194,7 +194,7 @@ export function ProfileMetricsForm({
         </div>
         <div>
           <p className="text-text-muted">Daily Target</p>
-          <p className="mt-1 text-sm font-bold text-accent">
+          <p className="mt-1 text-sm font-bold text-accent-text">
             {formatNumber(profile.target_calories)} kcal
           </p>
         </div>

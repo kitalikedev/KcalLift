@@ -5,7 +5,8 @@ import { ArrowLeft } from "lucide-react";
 import { OnboardingBodyStep } from "@/components/features/onboarding/OnboardingBodyStep";
 import { OnboardingTargetsStep } from "@/components/features/onboarding/OnboardingTargetsStep";
 import { OnboardingTrainingStep } from "@/components/features/onboarding/OnboardingTrainingStep";
-import { Badge, ProgressBar } from "@/components/ui";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { Badge, InlineErrorBanner, ProgressBar } from "@/components/ui";
 import { useOnboarding } from "@/hooks/useOnboarding";
 
 export default function OnboardingPage() {
@@ -24,7 +25,7 @@ export default function OnboardingPage() {
   } = useOnboarding();
 
   return (
-    <main className="min-h-dvh bg-bg-canvas px-4 py-8 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6">
+    <main className="ambient-canvas min-h-dvh bg-bg-canvas px-4 py-8 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6">
       <div className="mx-auto w-full max-w-xl space-y-6">
         <header className="space-y-3">
           <div className="flex items-center justify-between gap-3">
@@ -48,9 +49,12 @@ export default function OnboardingPage() {
               </button>
             )}
 
-            <Badge tone="accent" mono>
-              Step {step} / 3
-            </Badge>
+            <div className="flex items-center gap-2">
+              <Badge tone="accent" mono>
+                Step {step} / 3
+              </Badge>
+              <ThemeToggle iconOnly />
+            </div>
           </div>
 
           <ProgressBar
@@ -68,14 +72,7 @@ export default function OnboardingPage() {
           />
         </header>
 
-        {submitError ? (
-          <div
-            role="alert"
-            className="rounded-xl border border-status-danger/50 bg-bg-surface px-4 py-3 text-sm text-status-danger"
-          >
-            {submitError}
-          </div>
-        ) : null}
+        {submitError ? <InlineErrorBanner message={submitError} /> : null}
 
         {step === 1 ? (
           <OnboardingBodyStep
