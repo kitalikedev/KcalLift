@@ -8,6 +8,8 @@ import type {
   MealReviewState,
 } from "@/hooks/useMealLogger";
 
+const PORTION_PRESETS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
+
 type MealReviewSheetProps = {
   review: MealReviewState;
   actions: MealReviewActions;
@@ -32,6 +34,7 @@ export function MealReviewSheet({ review, actions }: MealReviewSheetProps) {
     removeItem: onRemoveItem,
     save: onSave,
   } = actions;
+
   const baseCalories = Math.round(
     items.reduce((acc, it) => acc + it.calories, 0),
   );
@@ -49,14 +52,14 @@ export function MealReviewSheet({ review, actions }: MealReviewSheetProps) {
   );
 
   return (
-    <Card variant="glass" className="animate-sheet-enter space-y-5 border-accent/45">
+    <Card variant="glass" className="animate-sheet-enter space-y-5 border-accent/35">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold tracking-tight text-text-primary">
             Review &amp; Adjust Portion
           </h2>
           <p className="text-xs text-text-secondary">
-            Scrub the multiplier or edit any food item before saving.
+            Scrub the multiplier or tap a preset before saving to your daily log.
           </p>
         </div>
 
@@ -84,7 +87,7 @@ export function MealReviewSheet({ review, actions }: MealReviewSheetProps) {
       {isFallback && fallbackReason ? (
         <div
           role="status"
-          className="flex items-center gap-2.5 rounded-lg border border-status-warning/50 bg-bg-elevated px-3.5 py-2.5 text-xs text-status-warning"
+          className="flex items-center gap-2.5 rounded-xl border border-status-warning/45 bg-bg-elevated px-3.5 py-2.5 text-xs text-status-warning"
         >
           <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
           <span>{fallbackReason}</span>
@@ -97,20 +100,23 @@ export function MealReviewSheet({ review, actions }: MealReviewSheetProps) {
         onChange={(e) => onChangeTitle(e.target.value)}
       />
 
-      {/* Interactive 0.25x - 2.50x Portion Slider */}
-      <div className="space-y-3 rounded-xl border border-accent/45 bg-bg-elevated/90 p-4">
+      {/* Interactive 0.25x - 2.50x Portion Slider + Quick Preset Chips */}
+      <div className="space-y-3 rounded-xl border border-accent/35 bg-accent/6 p-4">
         <Slider
           label="Portion Multiplier"
           value={portionMultiplier}
           onChange={onChangePortionMultiplier}
+          presets={PORTION_PRESETS}
         />
 
         {portionMultiplier !== 1 ? (
           <p className="font-mono text-[11px] text-text-secondary tabular-nums">
             1.00x baseline:{" "}
-            <span className="text-text-primary">{formatNumber(baseCalories)} kcal</span>{" "}
+            <span className="text-text-primary">
+              {formatNumber(baseCalories)} kcal
+            </span>{" "}
             &rarr;{" "}
-            <span className="font-semibold text-accent">
+            <span className="font-semibold text-accent-text">
               {portionMultiplier.toFixed(2)}x: {formatNumber(totalCalories)} kcal
             </span>
           </p>
@@ -119,7 +125,7 @@ export function MealReviewSheet({ review, actions }: MealReviewSheetProps) {
         <div className="grid grid-cols-4 gap-2 border-t border-border-subtle pt-3 font-mono text-xs tabular-nums">
           <div>
             <p className="text-text-muted">Calories</p>
-            <p className="mt-0.5 text-base font-bold text-accent">
+            <p className="mt-0.5 text-base font-bold text-accent-text">
               {formatNumber(totalCalories)}
             </p>
           </div>
@@ -144,8 +150,8 @@ export function MealReviewSheet({ review, actions }: MealReviewSheetProps) {
         </div>
       </div>
 
-      {/* Itemized Breakdown */}
-      <div className="space-y-3">
+      {/* Flattened Hairline-Divided Itemized Breakdown */}
+      <div className="space-y-2">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold text-text-primary">
             Itemized Foods ({items.length})
@@ -156,12 +162,9 @@ export function MealReviewSheet({ review, actions }: MealReviewSheetProps) {
           </Button>
         </div>
 
-        <div className="space-y-3">
+        <div className="divide-y divide-border-subtle border-y border-border-subtle">
           {items.map((item) => (
-            <div
-              key={item.tempId}
-              className="space-y-3 rounded-xl border border-border-subtle bg-bg-elevated p-3.5"
-            >
+            <div key={item.tempId} className="space-y-3 py-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="grid flex-1 gap-2.5 sm:grid-cols-2">
                   <Input
@@ -183,7 +186,7 @@ export function MealReviewSheet({ review, actions }: MealReviewSheetProps) {
                   type="button"
                   aria-label={`Remove ${item.name}`}
                   onClick={() => onRemoveItem(item.tempId)}
-                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-bg-surface text-text-secondary hover:border-status-danger hover:text-status-danger"
+                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-bg-elevated hover:text-status-danger"
                 >
                   <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                 </button>
