@@ -11,7 +11,7 @@ import (
 	"google.golang.org/genai"
 )
 
-const geminiModel = "gemini-2.5-flash"
+const geminiModel = "gemini-3.5-flash-lite"
 
 var mealAnalysisSchema = &genai.Schema{
 	Type: genai.TypeObject,
@@ -37,7 +37,7 @@ var mealAnalysisSchema = &genai.Schema{
 	Required: []string{"suggested_title", "confidence", "items"},
 }
 
-// GeminiAnalyzer invokes Gemini 2.5 Flash using a reused google.golang.org/genai SDK client.
+// GeminiAnalyzer invokes Gemini 3.5 Flash-Lite using a reused google.golang.org/genai SDK client.
 type GeminiAnalyzer struct {
 	apiKey string
 	mu     sync.Mutex
