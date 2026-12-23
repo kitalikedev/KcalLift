@@ -60,7 +60,7 @@ type RequestOptions = {
 
 export function createOpenApiClient(config: OpenApiClientConfig) {
   const baseUrl = config.baseUrl.replace(/\/+$/, "");
-  const timeoutMs = config.timeoutMs ?? 5000;
+  const timeoutMs = config.timeoutMs ?? 15000;
 
   async function request<T>(
     path: string,
