@@ -5,12 +5,11 @@ import { cn } from "@/lib/cn";
 export type ButtonVariant = "primary" | "secondary" | "ghost";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary:
-    "bg-accent text-accent-fg font-semibold hover:bg-accent-hover disabled:opacity-50",
+  primary: "pill-cta font-semibold disabled:opacity-50",
   secondary:
-    "border border-border-subtle bg-bg-elevated text-text-primary font-medium hover:border-border-strong disabled:opacity-50",
+    "btn-press border border-border-subtle bg-bg-elevated text-text-primary font-medium hover:border-border-strong hover:bg-bg-surface disabled:opacity-50",
   ghost:
-    "bg-transparent text-text-secondary font-medium hover:bg-bg-elevated hover:text-text-primary disabled:opacity-50",
+    "btn-press bg-transparent text-text-secondary font-medium hover:bg-bg-elevated hover:text-text-primary disabled:opacity-50",
 };
 
 export function getButtonClassName({
@@ -23,7 +22,7 @@ export function getButtonClassName({
   className?: string;
 }): string {
   return cn(
-    "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm transition-all duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:active:scale-100",
+    "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm motion-reduce:transition-none disabled:cursor-not-allowed",
     VARIANT_CLASSES[variant],
     fullWidth && "w-full",
     className,

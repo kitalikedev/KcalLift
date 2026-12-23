@@ -170,34 +170,30 @@ export function AppShell({ children }: AppShellProps) {
         </main>
       </div>
 
-      {/* Floating Mobile Bottom Dock (< 768px) with Centered Violet Scan/Log Focal Action */}
+      {/* Floating Liquid Glass Mobile Pill Dock (< 768px) */}
       <nav
         aria-label="Mobile navigation"
-        className="glass-nav fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md rounded-2xl p-1.5 md:hidden"
+        className="glass-nav fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md rounded-full p-1.5 md:hidden"
       >
-        <div className="grid grid-cols-4 items-center gap-1">
-          {APP_NAV_ITEMS.map(({ href, mobileLabel, icon: Icon, isPrimaryCta }) => {
+        <div className="flex items-center justify-between gap-1">
+          {APP_NAV_ITEMS.map(({ href, mobileLabel, icon: Icon }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link
                 key={href}
                 href={href}
                 prefetch
+                aria-label={mobileLabel}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-[11px] font-medium transition-all duration-150 ease-out active:scale-[0.96]",
-                  isPrimaryCta
-                    ? cn(
-                        "bg-accent font-semibold text-accent-fg hover:bg-accent-hover",
-                        active && "ring-2 ring-accent-text ring-offset-2 ring-offset-bg-canvas",
-                      )
-                    : active
-                      ? "bg-accent/15 font-semibold text-accent-text"
-                      : "text-text-secondary hover:text-text-primary",
+                  "flex min-h-11 items-center justify-center gap-2 rounded-full px-3.5 text-xs font-semibold transition-all duration-150 ease-out active:scale-[0.96]",
+                  active
+                    ? "pill-cta flex-1 px-4"
+                    : "min-w-12 text-text-secondary hover:bg-bg-elevated/60 hover:text-text-primary",
                 )}
               >
-                <Icon className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                <span>{mobileLabel}</span>
+                <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.85} aria-hidden="true" />
+                {active ? <span className="whitespace-nowrap">{mobileLabel}</span> : null}
               </Link>
             );
           })}

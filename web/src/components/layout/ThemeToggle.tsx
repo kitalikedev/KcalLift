@@ -20,8 +20,8 @@ export function ThemeToggle({ iconOnly = false, className }: ThemeToggleProps) {
       aria-label={nextLabel}
       title={nextLabel}
       className={cn(
-        "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border-subtle bg-bg-elevated text-xs font-medium text-text-secondary transition-all duration-150 hover:border-border-strong hover:text-text-primary active:scale-[0.97]",
-        iconOnly ? "h-11 w-11 px-0" : "px-3",
+        "btn-press inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-border-subtle bg-bg-elevated text-xs font-medium text-text-secondary hover:border-accent/45 hover:text-text-primary",
+        iconOnly ? "h-11 w-11 px-0" : "px-3.5",
         className,
       )}
     >
