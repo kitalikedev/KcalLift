@@ -22,8 +22,12 @@ export function ClosedLoopSyncCard({
     <Card variant="accent" className="space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Dumbbell className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
-          <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
+          <Dumbbell
+            className="h-4 w-4 text-accent-text"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent-text">
             {daily_insight.headline}
           </span>
         </div>
@@ -39,15 +43,17 @@ export function ClosedLoopSyncCard({
           <Link
             href="/workouts"
             prefetch
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-text-secondary hover:bg-bg-elevated hover:text-text-primary"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary"
           >
             Workouts
-            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           </Link>
         </div>
       </div>
 
-      <p className="text-sm leading-relaxed text-text-primary">{daily_insight.detail}</p>
+      <p className="text-sm leading-relaxed text-text-primary">
+        {daily_insight.detail}
+      </p>
 
       {daily_insight.suggestions.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -59,7 +65,11 @@ export function ClosedLoopSyncCard({
               onClick={() => void onQuickAdd(food)}
               className="text-xs"
             >
-              <Plus className="h-3.5 w-3.5 text-accent" strokeWidth={2} aria-hidden="true" />
+              <Plus
+                className="h-3.5 w-3.5 text-accent-text"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
               {food.name} (+{food.protein_g}g P)
             </Button>
           ))}
