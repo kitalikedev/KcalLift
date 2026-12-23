@@ -92,8 +92,8 @@ export function RecommendedSplitTab({
         />
       </Card>
 
-      {/* Scrollable Day Picker Pills */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      {/* Weekly Check-In Pill Capsules */}
+      <div className="flex gap-2.5 overflow-x-auto pb-1">
         {dayIndexes.map((dayIdx) => {
           const first = program.sessions.find((s) => s.day_index === dayIdx);
           const done = recommendation.completions.some(
@@ -107,25 +107,28 @@ export function RecommendedSplitTab({
               aria-pressed={active}
               onClick={() => onSelectDay(dayIdx)}
               className={cn(
-                "inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3.5 text-xs font-medium transition-all duration-150",
+                "btn-press flex min-h-[76px] min-w-[104px] shrink-0 cursor-pointer flex-col items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-xs font-semibold",
                 active
-                  ? "border-accent bg-accent font-semibold text-accent-fg"
+                  ? "pill-cta border-transparent"
                   : "border-border-subtle bg-bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",
               )}
             >
-              <span>
-                Day {dayIdx}: {first?.session_title ?? `Session ${dayIdx}`}
+              <span>D{dayIdx} &middot; {first?.session_title?.split(" ")[0] ?? `Day ${dayIdx}`}</span>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "flex h-5 w-5 items-center justify-center rounded-full",
+                  done
+                    ? active
+                      ? "bg-white text-accent"
+                      : "bg-text-primary text-bg-canvas"
+                    : active
+                      ? "bg-white/25"
+                      : "bg-bg-elevated",
+                )}
+              >
+                {done ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : null}
               </span>
-              {done ? (
-                <Check
-                  className={cn(
-                    "h-3.5 w-3.5",
-                    active ? "text-accent-fg" : "text-status-success",
-                  )}
-                  strokeWidth={2.25}
-                  aria-hidden="true"
-                />
-              ) : null}
             </button>
           );
         })}

@@ -56,6 +56,13 @@ const CALORIE_RANGE_OPTIONS: ReadonlyArray<{
   { value: "over_800", label: "> 800 kcal" },
 ];
 
+const MEAL_RIM_CLASSES: Record<MealType, string> = {
+  breakfast: "rim-amber",
+  lunch: "rim-violet",
+  dinner: "rim-mint",
+  snack: "rim-amber",
+};
+
 const PORTION_PRESETS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 
 export function MealHistorySection({
@@ -303,7 +310,14 @@ export function MealHistorySection({
             const isExpanded = expandedMealId === meal.id;
 
             return (
-              <Card key={meal.id} padded={false} className="overflow-hidden p-4">
+              <Card
+                key={meal.id}
+                padded={false}
+                className={cn(
+                  "card-hover overflow-hidden rounded-[20px] p-4",
+                  MEAL_RIM_CLASSES[meal.meal_type],
+                )}
+              >
                 {/* Top Row: Circular Thumb + Title/Type + Right kcal & % of goal */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">

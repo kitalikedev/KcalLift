@@ -36,43 +36,18 @@ export function SevenDayTrendChart({
   ).length;
 
   const maxCal = Math.max(
-    targetCalories * 1.18,
+    targetCalories * 1.15,
     ...safePoints.map((p) => p.calories),
     2000,
   );
 
-  const width = 640;
-  const height = 152;
-  const padX = 24;
-  const padY = 20;
-  const usableW = width - padX * 2;
-  const usableH = height - padY * 2;
-
-  const toX = (idx: number) =>
-    safePoints.length <= 1
-      ? padX
-      : padX + (idx / (safePoints.length - 1)) * usableW;
-  const toY = (val: number) =>
-    padY + usableH - (val / maxCal) * usableH;
-
-  const targetY = toY(targetCalories);
-  const baseLineY = padY + usableH;
-  const polylinePoints = safePoints
-    .map((pt, idx) => `${toX(idx)},${toY(pt.calories)}`)
-    .join(" ");
-  const areaPoints =
-    safePoints.length > 0
-      ? `${toX(0)},${baseLineY} ${polylinePoints} ${toX(safePoints.length - 1)},${baseLineY}`
-      : "";
-  const activeCx = safePoints.length > 0 ? toX(activeIndex) : padX;
-
   return (
-    <Card className="space-y-4">
+    <Card className="space-y-5">
       <CardHeader className="flex-wrap items-center">
         <div>
-          <CardTitle>7-Day Calorie Trend</CardTitle>
+          <CardTitle>This Week Progress</CardTitle>
           {selected ? (
-            <p className="mt-1 font-mono text-xs text-text-secondary tabular-nums">
+            <p className="mt-1 text-xs text-text-secondary tabular-nums">
               {selected.label} ({selected.date}):{" "}
               <span className="whitespace-nowrap font-semibold text-text-primary">
                 {formatNumber(selected.calories)} kcal
@@ -80,127 +55,99 @@ export function SevenDayTrendChart({
             </p>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge tone="neutral" mono>
-            Avg {formatNumber(avgCalories)}
-          </Badge>
-          <Badge tone="accent" mono>
-            On Target {onTargetDays}/{safePoints.length || 7}
-          </Badge>
-        </div>
+        <Badge tone="accent" mono>
+          Target {formatNumber(targetCalories)} kcal
+        </Badge>
       </CardHeader>
 
-      <div className="w-full overflow-hidden">
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          className="h-36 w-full"
-          role="img"
-          aria-label="Seven day calorie intake trend"
-        >
-          <defs>
-            <linearGradient id="kcal-trend-area" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--color-accent)" stopOpacity="0.26" />
-              <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <line
-            x1={padX}
-            y1={targetY}
-            x2={width - padX}
-            y2={targetY}
-            stroke="var(--color-border-strong)"
-            strokeWidth="1.25"
-            strokeDasharray="5 5"
-          />
-          <text
-            x={width - padX}
-            y={Math.max(12, targetY - 6)}
-            textAnchor="end"
-            fill="var(--color-text-muted)"
-            fontSize="10"
-            fontFamily="var(--font-mono)"
-          >
-            Target {formatNumber(targetCalories)}
-          </text>
-          {safePoints.length > 0 ? (
-            <line
-              x1={activeCx}
-              y1={padY}
-              x2={activeCx}
-              y2={baseLineY}
-              stroke="var(--color-accent)"
-              strokeOpacity="0.28"
-              strokeWidth="1"
-              className="transition-all duration-200 ease-out"
-            />
-          ) : null}
-          {areaPoints ? (
-            <polygon fill="url(#kcal-trend-area)" points={areaPoints} />
-          ) : null}
-          {polylinePoints ? (
-            <polyline
-              fill="none"
-              stroke="var(--color-accent)"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              points={polylinePoints}
-            />
-          ) : null}
-          {safePoints.map((pt, idx) => {
-            const cx = toX(idx);
-            const cy = toY(pt.calories);
-            const active = idx === activeIndex;
-            return (
-              <g key={pt.date}>
-                {active ? (
-                  <circle
-                    cx={cx}
-                    cy={cy}
-                    r={11}
-                    fill="var(--color-accent)"
-                    fillOpacity="0.18"
-                    className="pointer-events-none"
-                  />
-                ) : null}
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={18}
-                  fill="transparent"
-                  className="cursor-pointer"
-                  onClick={() => setSelectedIndex(idx)}
-                />
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={active ? 6 : 4}
-                  fill={active ? "var(--color-accent)" : "var(--color-bg-surface)"}
-                  stroke="var(--color-accent)"
-                  strokeWidth="2"
-                  className="pointer-events-none transition-all duration-200 ease-out"
-                />
-              </g>
-            );
-          })}
-        </svg>
+      {/* Rounded Vertical Capsule Bar Chart (Liquid Glass Telemetry Signature) */}
+      <div
+        role="img"
+        aria-label="Seven day calorie intake trend"
+        className="relative grid grid-cols-7 items-end gap-2 pt-4"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 border-t border-dashed border-border-strong"
+          style={{
+            bottom: `${Math.min(100, Math.round((targetCalories / maxCal) * 100)) * 0.72 + 44}px`,
+          }}
+        />
+        {safePoints.map((pt, idx) => {
+          const active = idx === activeIndex;
+          const pct = Math.max(12, Math.min(100, Math.round((pt.calories / maxCal) * 100)));
+          const hit = pt.calories > 0 && Math.abs(pt.calories - targetCalories) <= Math.max(150, targetCalories * 0.12);
+          const over = pt.calories > targetCalories * 1.12;
 
-        <div className="mt-1 grid grid-cols-7 gap-1 text-center">
-          {safePoints.map((pt, idx) => (
+          return (
             <button
               key={pt.date}
               type="button"
+              aria-pressed={active}
               onClick={() => setSelectedIndex(idx)}
-              className={cn(
-                "min-h-11 cursor-pointer rounded-lg px-1 font-mono text-[11px] tabular-nums transition-colors",
-                idx === activeIndex
-                  ? "bg-accent/15 font-semibold text-accent-text"
-                  : "text-text-muted hover:bg-bg-elevated hover:text-text-primary",
-              )}
+              className="group flex min-h-[156px] cursor-pointer flex-col items-center justify-end gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-accent-text"
             >
-              {pt.label}
+              <div className="flex h-28 w-full items-end justify-center gap-1.5">
+                <span
+                  className={cn(
+                    "w-2.5 origin-bottom rounded-full transition-all duration-300 ease-out group-hover:scale-y-[1.06] sm:w-3",
+                    over
+                      ? "bg-status-warning"
+                      : active
+                        ? "bg-accent shadow-[0_6px_16px_rgba(109,94,248,0.35)]"
+                        : hit
+                          ? "bg-accent-text/90"
+                          : "bg-accent-text/45 group-hover:bg-accent-text/75",
+                  )}
+                  style={{ height: `${pct}%` }}
+                />
+                <span
+                  className={cn(
+                    "hidden w-2.5 origin-bottom rounded-full transition-all duration-300 ease-out group-hover:scale-y-[1.08] sm:block",
+                    active ? "bg-accent-text" : "bg-bg-elevated group-hover:bg-border-strong",
+                  )}
+                  style={{ height: `${Math.max(14, Math.min(100, Math.round(pct * 0.82)))}%` }}
+                />
+              </div>
+              <span
+                className={cn(
+                  "inline-flex min-h-8 min-w-11 items-center justify-center rounded-full px-2 text-xs font-medium tabular-nums transition-all duration-150",
+                  active
+                    ? "pill-cta font-semibold"
+                    : "border border-border-subtle bg-bg-elevated text-text-muted group-hover:text-text-primary",
+                )}
+              >
+                {pt.label}
+              </span>
             </button>
-          ))}
+          );
+        })}
+      </div>
+
+      {/* Bottom 3-Column Summary */}
+      <div className="grid grid-cols-3 gap-4 border-t border-border-subtle pt-4 tabular-nums">
+        <div>
+          <p className="text-lg font-bold text-text-primary">
+            {formatNumber(avgCalories)}{" "}
+            <span className="text-xs font-normal text-text-muted">kcal</span>
+          </p>
+          <p className="text-xs text-text-muted">Daily Average</p>
+        </div>
+        <div>
+          <p className="text-lg font-bold text-text-primary">
+            {onTargetDays}{" "}
+            <span className="text-xs font-normal text-text-muted">
+              / {safePoints.length || 7}
+            </span>
+          </p>
+          <p className="text-xs text-text-muted">On Target</p>
+        </div>
+        <div>
+          <p className="text-lg font-bold text-accent-text">
+            {loggedPoints.length}{" "}
+            <span className="text-xs font-normal text-text-muted">days</span>
+          </p>
+          <p className="text-xs text-text-muted">Logged</p>
         </div>
       </div>
     </Card>

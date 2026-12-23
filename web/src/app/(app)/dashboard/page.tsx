@@ -70,14 +70,14 @@ export default function DashboardPage() {
             type="button"
             aria-label="Previous day"
             onClick={() => shiftDate(-1)}
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-border-subtle bg-bg-surface text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-bg-surface text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
           >
             <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
           </button>
           <Button
             variant={isToday ? "primary" : "secondary"}
             onClick={goToToday}
-            className="rounded-xl font-mono text-xs"
+            className="text-xs"
           >
             Today
           </Button>
@@ -85,7 +85,7 @@ export default function DashboardPage() {
             type="button"
             aria-label="Next day"
             onClick={() => shiftDate(1)}
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-border-subtle bg-bg-surface text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-bg-surface text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
           >
             <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
           </button>
@@ -100,8 +100,21 @@ export default function DashboardPage() {
         <div className="animate-fade-slide-up grid items-start gap-6 lg:grid-cols-12">
           {/* Left Primary Telemetry Column (7/12) */}
           <div className="space-y-6 lg:col-span-7">
-            {/* Hero Segmented Semicircular Calorie Arc + Target Macro Bars */}
-            <Card className="space-y-6">
+            {/* Hero Frosted Liquid Glass Calorie Arc Card */}
+            <Card variant="accent" className="space-y-6 rounded-[24px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="rounded-full border border-border-strong bg-bg-elevated/60 px-3 py-1 text-xs font-medium text-text-primary backdrop-blur-md">
+                  Remaining Today
+                </span>
+                <span className="text-xs font-medium text-text-secondary tabular-nums">
+                  {Math.round(
+                    (summary.consumed_calories / Math.max(1, summary.target_calories)) *
+                      100,
+                  )}
+                  % of daily budget
+                </span>
+              </div>
+
               <SegmentedArcGauge
                 value={summary.consumed_calories}
                 max={summary.target_calories}
@@ -119,7 +132,7 @@ export default function DashboardPage() {
                       strokeWidth={2}
                       aria-hidden="true"
                     />
-                    <span className="font-mono text-[11px] text-text-muted">
+                    <span className="text-xs text-text-muted">
                       {isToday ? "Consumed Today" : selectedDate}
                     </span>
                   </div>
@@ -144,12 +157,12 @@ export default function DashboardPage() {
                 }
               />
 
-              {/* Full-Width '+' Quick-Log Action Bar (Mobile Mockup Signature) */}
+              {/* Full-Width '+' Quick-Log Action Bar */}
               <Link
                 href="/log"
                 prefetch
                 aria-label="Quick log a meal"
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-border-subtle bg-bg-elevated text-sm font-semibold text-text-primary transition-all duration-150 hover:border-accent/50 hover:text-accent-text active:scale-[0.99]"
+                className="glass-pill flex min-h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold text-text-primary transition-all duration-150 hover:border-accent/60 hover:text-accent-text active:scale-[0.99]"
               >
                 <Plus className="h-4 w-4 text-accent-text" strokeWidth={2.25} aria-hidden="true" />
                 <span>Quick Log Meal</span>
@@ -174,7 +187,7 @@ export default function DashboardPage() {
               onQuickAdd={quickAddFood}
             />
 
-            {/* Lazy-Loaded 7-Day Trend Chart */}
+            {/* Lazy-Loaded Weekly Capsule Bar Chart */}
             <SevenDayTrendChart
               points={summary.seven_day_trend}
               targetCalories={summary.target_calories}
