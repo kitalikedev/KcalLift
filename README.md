@@ -57,9 +57,9 @@ docker compose exec backend kcallift-seed
 | **Backend (`backend/`)** | Go `1.27.5`, Gin `v1.12`, Clean Architecture (`Handler -> Service -> Repository -> Domain`), bounded Goroutines Worker Pool |
 | **Database & Seeding** | PostgreSQL 16, GORM `v1.31`, SQL migrations (`000001_init_schema.{up,down}.sql`, 11 3NF tables + indexes), idempotent Seeder (`cmd/seed`) |
 | **Auth & API Docs** | HS256 JWT Access/Refresh Tokens with rotation & **Token Scopes** (`read:meals`, `write:meals`, `ai:analyze`, `admin`, ...), `bcrypt`, double-submit CSRF, embedded OpenAPI `3.0.3` + Scalar UI (`/docs`) |
-| **External AI & Storage** | `google.golang.org/genai` `v1.85` (`gemini-2.5-flash` Structured JSON Output + `3.5s` timeout/retry/fallback), S3-compatible endpoint health (MinIO dev / R2 prod) + path-guarded local fallback |
+| **External AI & Storage** | `google.golang.org/genai` `v1.85` (`gemini-3.5-flash-lite` Structured JSON Output + `10s` timeout/retry/fallback), S3-compatible endpoint health (MinIO dev / R2 prod) + path-guarded local fallback |
 | **Monitoring & Caching** | Redis 7 (`go-redis/v9` fail-soft + `ETag`/`304` + prefix invalidation + fixed-window rate limit), `log/slog` JSON logs, webhook alerter, GORM Slow Query Alert (`> 200ms`), `pprof` (`admin`, non-prod), Prometheus + Grafana |
-| **Testing & DevOps** | Go `testing` + `httptest` + SQLite in-memory GORM integration tests (`75.3%` coverage), Vitest `5.1` (`23/23` tests), Playwright E2E (`5/5` specs), multi-stage non-root `Dockerfile`s, GitHub Actions CI |
+| **Testing & DevOps** | Go `testing` + `httptest` + SQLite in-memory GORM integration tests (`76.2%` coverage), Vitest `5.1` (`24/24` tests), Playwright E2E (`5/5` specs), multi-stage non-root `Dockerfile`s, GitHub Actions CI |
 
 ---
 
