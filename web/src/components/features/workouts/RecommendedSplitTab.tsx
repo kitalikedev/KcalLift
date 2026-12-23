@@ -10,9 +10,16 @@ import {
   CardHeader,
   CardTitle,
   ProgressBar,
+  SegmentedMeter,
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import type { WorkoutRecommendation } from "@/types/api";
+import type { ExperienceLevel, WorkoutRecommendation } from "@/types/api";
+
+const DIFFICULTY_LEVELS: Record<ExperienceLevel, number> = {
+  beginner: 2,
+  intermediate: 3,
+  advanced: 5,
+};
 
 type RecommendedSplitTabProps = {
   recommendation: WorkoutRecommendation;
@@ -50,7 +57,7 @@ export function RecommendedSplitTab({
   return (
     <div className="animate-fade-slide-up space-y-5">
       <Card variant="accent" className="space-y-4">
-        <CardHeader>
+        <CardHeader className="flex-wrap">
           <div>
             <CardTitle>{program.name}</CardTitle>
             <CardDescription className="mt-1">{program.summary}</CardDescription>
@@ -60,16 +67,20 @@ export function RecommendedSplitTab({
           </Badge>
         </CardHeader>
 
-        <div className="flex flex-wrap gap-2">
-          <Badge tone="neutral" className="capitalize">
-            {program.goal}
-          </Badge>
-          <Badge tone="neutral" className="capitalize">
-            {program.equipment.replace("_", " ")}
-          </Badge>
-          <Badge tone="neutral" className="capitalize">
-            {program.experience_level}
-          </Badge>
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="neutral" className="capitalize">
+              {program.goal}
+            </Badge>
+            <Badge tone="neutral" className="capitalize">
+              {program.equipment.replace("_", " ")}
+            </Badge>
+          </div>
+          <SegmentedMeter
+            level={DIFFICULTY_LEVELS[program.experience_level] ?? 3}
+            label={program.experience_level}
+            tone="accent"
+          />
         </div>
 
         <ProgressBar
@@ -81,7 +92,8 @@ export function RecommendedSplitTab({
         />
       </Card>
 
-      <div className="flex flex-wrap gap-2">
+      {/* Scrollable Day Picker Pills */}
+      <div className="flex gap-2 overflow-x-auto pb-1">
         {dayIndexes.map((dayIdx) => {
           const first = program.sessions.find((s) => s.day_index === dayIdx);
           const done = recommendation.completions.some(
@@ -92,11 +104,12 @@ export function RecommendedSplitTab({
             <button
               key={dayIdx}
               type="button"
+              aria-pressed={active}
               onClick={() => onSelectDay(dayIdx)}
               className={cn(
-                "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3.5 text-xs font-medium transition-colors",
+                "inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3.5 text-xs font-medium transition-all duration-150",
                 active
-                  ? "border-accent bg-bg-elevated text-accent"
+                  ? "border-accent bg-accent font-semibold text-accent-fg"
                   : "border-border-subtle bg-bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",
               )}
             >
@@ -105,7 +118,10 @@ export function RecommendedSplitTab({
               </span>
               {done ? (
                 <Check
-                  className="h-3.5 w-3.5 text-status-success"
+                  className={cn(
+                    "h-3.5 w-3.5",
+                    active ? "text-accent-fg" : "text-status-success",
+                  )}
                   strokeWidth={2.25}
                   aria-hidden="true"
                 />
@@ -115,6 +131,7 @@ export function RecommendedSplitTab({
         })}
       </div>
 
+      {/* Flattened Hairline-Divided Session Exercise Sheet */}
       <Card className="space-y-4">
         <div className="flex flex-col gap-3 border-b border-border-subtle pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -139,28 +156,26 @@ export function RecommendedSplitTab({
           </Button>
         </div>
 
-        <div className="space-y-3">
+        <div className="divide-y divide-border-subtle">
           {dayExercises.map((item) => {
             const expanded = expandedCueId === item.id;
             return (
-              <div
-                key={item.id}
-                className="rounded-xl border border-border-subtle bg-bg-elevated p-4"
-              >
+              <div key={item.id} className="py-3.5 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-semibold text-text-primary">
                       {item.exercise.name}
                     </h3>
-                    <p className="mt-0.5 font-mono text-xs text-accent tabular-nums">
+                    <p className="mt-0.5 font-mono text-xs text-accent-text tabular-nums">
                       {item.sets} sets &times; {item.reps} &bull; Rest {item.rest_sec}s
                     </p>
                   </div>
 
                   <button
                     type="button"
+                    aria-expanded={expanded}
                     onClick={() => setExpandedCueId(expanded ? null : item.id)}
-                    className="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-lg border border-border-subtle bg-bg-surface px-3 text-xs font-medium text-text-secondary hover:text-text-primary"
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-border-subtle bg-bg-elevated px-3.5 text-xs font-medium text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
                   >
                     Technique Cue
                     {expanded ? (
@@ -172,7 +187,7 @@ export function RecommendedSplitTab({
                 </div>
 
                 {expanded ? (
-                  <p className="animate-fade-slide-up mt-3 border-t border-border-subtle pt-3 text-xs leading-relaxed text-text-secondary">
+                  <p className="animate-fade-slide-up mt-3 rounded-lg bg-bg-elevated px-3.5 py-2.5 text-xs leading-relaxed text-text-secondary">
                     {item.exercise.cue}
                   </p>
                 ) : null}

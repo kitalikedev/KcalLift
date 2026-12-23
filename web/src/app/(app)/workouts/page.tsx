@@ -2,7 +2,7 @@
 
 import { ExerciseLibraryTab } from "@/components/features/workouts/ExerciseLibraryTab";
 import { RecommendedSplitTab } from "@/components/features/workouts/RecommendedSplitTab";
-import { InlineErrorBanner, SkeletonCard } from "@/components/ui";
+import { InlineErrorBanner, WorkoutsSkeleton } from "@/components/ui";
 import { useWorkouts } from "@/hooks/useWorkouts";
 import { cn } from "@/lib/cn";
 
@@ -26,9 +26,13 @@ export default function WorkoutsPage() {
     toggleCompletion,
   } = useWorkouts();
 
+  const splitDayCount = recommendation
+    ? new Set(recommendation.program.sessions.map((s) => s.day_index)).size
+    : 0;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="space-y-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-text-primary">
             Workouts
@@ -38,37 +42,64 @@ export default function WorkoutsPage() {
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-border-subtle bg-bg-surface p-1">
+        {/* Haulix-Style Underline Tabs */}
+        <div
+          role="tablist"
+          aria-label="Workout views"
+          className="flex items-center gap-6 border-b border-border-subtle"
+        >
           {(
             [
-              { key: "split", label: "My Split" },
-              { key: "library", label: "Exercise Library" },
+              {
+                key: "split",
+                label: "My Split",
+                count: splitDayCount > 0 ? `${splitDayCount}d` : null,
+              },
+              {
+                key: "library",
+                label: "Exercise Library",
+                count: String(exercises.length),
+              },
             ] as const
-          ).map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveTab(tab.key)}
-              className={cn(
-                "min-h-10 cursor-pointer rounded-lg px-4 text-xs font-semibold transition-colors",
-                activeTab === tab.key
-                  ? "bg-accent text-accent-fg"
-                  : "text-text-secondary hover:text-text-primary",
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
+          ).map((tab) => {
+            const selected = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setActiveTab(tab.key)}
+                className={cn(
+                  "relative -mb-px inline-flex min-h-11 cursor-pointer items-center gap-2 border-b-2 pb-1 text-sm font-semibold transition-colors",
+                  selected
+                    ? "border-accent text-text-primary"
+                    : "border-transparent text-text-secondary hover:text-text-primary",
+                )}
+              >
+                <span>{tab.label}</span>
+                {tab.count ? (
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 font-mono text-[11px] tabular-nums",
+                      selected
+                        ? "bg-accent/15 text-accent-text"
+                        : "bg-bg-elevated text-text-muted",
+                    )}
+                  >
+                    {tab.count}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {error ? <InlineErrorBanner message={error} onRetry={reload} /> : null}
 
       {isInitialLoading ? (
-        <div className="space-y-4">
-          <SkeletonCard />
-          <SkeletonCard />
-        </div>
+        <WorkoutsSkeleton />
       ) : activeTab === "split" && recommendation ? (
         <RecommendedSplitTab
           recommendation={recommendation}
