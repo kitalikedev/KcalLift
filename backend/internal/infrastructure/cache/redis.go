@@ -20,6 +20,18 @@ func NewRedisClient(addr, password string, db int) *redis.Client {
 	})
 }
 
+// NewRedisClientFromURL parses a redis:// or rediss:// (TLS) URL with explicit timeouts.
+func NewRedisClientFromURL(redisURL string) (*redis.Client, error) {
+	opts, err := redis.ParseURL(redisURL)
+	if err != nil {
+		return nil, fmt.Errorf("parse redis url: %w", err)
+	}
+	opts.DialTimeout = 2 * time.Second
+	opts.ReadTimeout = 2 * time.Second
+	opts.WriteTimeout = 2 * time.Second
+	return redis.NewClient(opts), nil
+}
+
 // Pinger adapts *redis.Client to domain.HealthChecker.
 type Pinger struct {
 	client *redis.Client

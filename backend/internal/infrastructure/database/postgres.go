@@ -13,7 +13,7 @@ import (
 )
 
 // NewPostgres opens a GORM PostgreSQL connection pool with slow-query logging enabled.
-func NewPostgres(dsn string, slowQueryThreshold time.Duration, customLogger logger.Interface) (*gorm.DB, error) {
+func NewPostgres(dsn string, slowQueryThreshold time.Duration, customLogger logger.Interface, maxOpenConns ...int) (*gorm.DB, error) {
 	gormLogger := customLogger
 	if gormLogger == nil {
 		gormLogger = logger.New(
@@ -27,7 +27,10 @@ func NewPostgres(dsn string, slowQueryThreshold time.Duration, customLogger logg
 		)
 	}
 
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
+	db, err := gorm.Open(postgres.New(postgres.Config{
+		DSN:                  dsn,
+		PreferSimpleProtocol: true,
+	}), &gorm.Config{
 		Logger: gormLogger,
 	})
 	if err != nil {
@@ -38,8 +41,13 @@ func NewPostgres(dsn string, slowQueryThreshold time.Duration, customLogger logg
 	if err != nil {
 		return nil, fmt.Errorf("unwrap postgres sql.DB: %w", err)
 	}
-	sqlDB.SetMaxIdleConns(5)
-	sqlDB.SetMaxOpenConns(25)
+	openConns := 10
+	if len(maxOpenConns) > 0 && maxOpenConns[0] > 0 {
+		openConns = maxOpenConns[0]
+	}
+	idleConns := min(5, openConns)
+	sqlDB.SetMaxIdleConns(idleConns)
+	sqlDB.SetMaxOpenConns(openConns)
 	sqlDB.SetConnMaxLifetime(30 * time.Minute)
 	return db, nil
 }
