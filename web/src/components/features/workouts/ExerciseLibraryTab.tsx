@@ -182,7 +182,7 @@ export function ExerciseLibraryTab({
           )}
         >
           {exercises.map((ex) => (
-            <div key={ex.id} className="space-y-2 p-4 sm:p-5">
+            <div key={ex.id} className="space-y-2 p-4 transition-colors duration-150 hover:bg-bg-elevated/45 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-sm font-semibold text-text-primary">
