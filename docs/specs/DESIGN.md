@@ -42,11 +42,9 @@ Declared in `web/src/app/globals.css` via `@theme` with `[data-theme="light"]` s
 | **Danger** | `--color-status-danger` | `#F43F5E` | `#E11D48` | Validation errors, destructive actions |
 
 ### Typography, Spacing, Liquid Glass & Motion
-- **UI Font**: `Plus Jakarta Sans` (or `Inter`, loaded via `next/font/google`, weights `400/500/600/700`).
-- **Numeric Font**: `JetBrains Mono` + `tabular-nums` mandatory on **all** numbers (Calories, Macro grams, TDEE, weight, portion slider `0.25x`–`2.5x`) so digits never jitter during live scrubbing.
-- **Grid & Radii**: `4px` base grid; Cards `12px` (`rounded-xl`), Floating Docks/Pills `16px–9999px`, Buttons/Inputs `8px` (`rounded-lg`); minimum interactive touch target **`44×44px`**.
-- **Liquid Glass Surface System**: Translucent dark Zinc surface (`rgba(17, 17, 20, 0.72)`), `backdrop-blur-xl saturate-150`, crisp hairline specular border (`rgba(255, 255, 255, 0.12)`), and subtle top-edge inner reflection (`inset 0 1px 0 rgba(255, 255, 255, 0.08)`). Keep Repo 2 (`KcalLift-mobile`) parity by mapping `.glass-surface` / `.glass-nav` cleanly to native translucent blur views (`expo-blur` + `1px` specular border) post-v1.0.
-- **Purposeful Motion System**: Hardware-composited CSS transitions & keyframes (`150–350ms`, `cubic-bezier(0.22, 1, 0.36, 1)`) for sheet/toast entrances, SVG ring/chart interpolation, filter state feedback, and tactile press feedback (`active:scale-[0.98]`), with strict `@media (prefers-reduced-motion: reduce)` fallbacks and zero heavy runtime animation libraries.
+- **Single Unified Font**: **`Plus Jakarta Sans`** exclusively across all UI copy, headings, labels, navigation, badges, and numeric readouts (`next/font/google`, weights `400/500/600/700`). Zero monospace font mixing — enforce `font-variant-numeric: tabular-nums` on every live number (Calories, Macros, TDEE, weight, portion slider `0.25x`–`2.5x`) so digits never jitter.
+- **Periwinkle-Violet & Teal Liquid Glass System**: Translucent frosted surfaces (`backdrop-blur-2xl saturate-[175%]`), crisp specular top rims (`inset 0 1px 0`), subtle bottom-edge iridescent accents (`.rim-violet` / `.rim-amber` / `.rim-mint`), dual top atmospheric wash (Violet + Teal), and floating pill bottom dock (`expo-blur` parity post-v1.0).
+- **Tactile Motion System**: Hardware-composited CSS transitions & keyframes (`160–650ms`, `cubic-bezier(0.22, 1, 0.36, 1)`) — diagonal specular sheen sweep on `.pill-cta` hover, springy press detents (`scale(0.94–0.95)`), hover lifts on interactive cards/bars, and gentle atmospheric drift, with strict `@media (prefers-reduced-motion: reduce)` fallbacks.
 
 ---
 
