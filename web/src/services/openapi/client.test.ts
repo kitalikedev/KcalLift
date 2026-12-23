@@ -175,4 +175,49 @@ describe("OpenAPI HTTP client", () => {
     expect(readAccessToken()).toBeNull();
     expect(readRefreshToken()).toBeNull();
   });
+
+  it("allows per-request timeout overrides for slow AI analyze calls", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMock = vi.fn().mockImplementation(
+        (_url: string, init?: RequestInit) =>
+          new Promise<Response>((resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => {
+              reject(new DOMException("Aborted", "AbortError"));
+            });
+            setTimeout(
+              () =>
+                resolve(
+                  new Response(
+                    JSON.stringify({
+                      data: { ok: true },
+                      meta: { request_id: "req_slow" },
+                      error: null,
+                    }),
+                    { status: 200, headers: { "Content-Type": "application/json" } },
+                  ),
+                ),
+              80,
+            );
+          }),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+
+      const client = createOpenApiClient({
+        baseUrl: "http://localhost:8080/api/v1",
+        timeoutMs: 25,
+      });
+      const promise = client.postForm<{ ok: boolean }>(
+        "/ai/analyze-meal",
+        new FormData(),
+        { timeoutMs: 200 },
+      );
+      await vi.advanceTimersByTimeAsync(100);
+      const res = await promise;
+      expect(res.error).toBeNull();
+      expect(res.data?.ok).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

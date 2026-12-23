@@ -54,6 +54,10 @@ function isApiEnvelope<T>(value: unknown): value is ApiEnvelope<T> {
   return rawApiEnvelopeSchema.safeParse(value).success;
 }
 
+type RequestOptions = {
+  timeoutMs?: number;
+};
+
 export function createOpenApiClient(config: OpenApiClientConfig) {
   const baseUrl = config.baseUrl.replace(/\/+$/, "");
   const timeoutMs = config.timeoutMs ?? 5000;
@@ -61,9 +65,13 @@ export function createOpenApiClient(config: OpenApiClientConfig) {
   async function request<T>(
     path: string,
     init?: RequestInit,
+    options?: RequestOptions,
   ): Promise<ApiEnvelope<T>> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(
+      () => controller.abort(),
+      options?.timeoutMs ?? timeoutMs,
+    );
     const headers = new Headers(init?.headers);
 
     if (!(init?.body instanceof FormData) && !headers.has("Content-Type")) {
@@ -112,16 +120,24 @@ export function createOpenApiClient(config: OpenApiClientConfig) {
 
   return {
     get: <T>(path: string) => request<T>(path, { method: "GET" }),
-    post: <T>(path: string, body?: unknown) =>
-      request<T>(path, {
-        method: "POST",
-        body: body !== undefined ? JSON.stringify(body) : undefined,
-      }),
-    postForm: <T>(path: string, body: FormData) =>
-      request<T>(path, {
-        method: "POST",
-        body,
-      }),
+    post: <T>(path: string, body?: unknown, options?: RequestOptions) =>
+      request<T>(
+        path,
+        {
+          method: "POST",
+          body: body !== undefined ? JSON.stringify(body) : undefined,
+        },
+        options,
+      ),
+    postForm: <T>(path: string, body: FormData, options?: RequestOptions) =>
+      request<T>(
+        path,
+        {
+          method: "POST",
+          body,
+        },
+        options,
+      ),
     put: <T>(path: string, body?: unknown) =>
       request<T>(path, {
         method: "PUT",

@@ -99,6 +99,8 @@ export type LiveOpenApiAdapter = {
   workouts: KcalLiftApi["workouts"];
 };
 
+const AI_ANALYZE_TIMEOUT_MS = 25000;
+
 export function createLiveOpenApiAdapter(client: OpenApiClient): LiveOpenApiAdapter {
   return {
     auth: {
@@ -239,12 +241,18 @@ export function createLiveOpenApiAdapter(client: OpenApiClient): LiveOpenApiAdap
           form.append("image", input.imageBlob, "meal.webp");
           if (input.note) form.append("note", input.note);
           if (input.forceDemoFallback) form.append("force_fallback", "true");
-          return client.postForm<AnalyzeMealResult>("/ai/analyze-meal", form);
+          return client.postForm<AnalyzeMealResult>("/ai/analyze-meal", form, {
+            timeoutMs: AI_ANALYZE_TIMEOUT_MS,
+          });
         }
-        return client.post<AnalyzeMealResult>("/ai/analyze-meal", {
-          note: input.note,
-          force_fallback: Boolean(input.forceDemoFallback),
-        });
+        return client.post<AnalyzeMealResult>(
+          "/ai/analyze-meal",
+          {
+            note: input.note,
+            force_fallback: Boolean(input.forceDemoFallback),
+          },
+          { timeoutMs: AI_ANALYZE_TIMEOUT_MS },
+        );
       },
     },
 

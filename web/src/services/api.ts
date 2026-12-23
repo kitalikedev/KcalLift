@@ -134,11 +134,23 @@ export const kcalliftApi: KcalLiftApi = {
         (live) => live.meals.remove(id),
         () => mockAdapter.meals.remove(id),
       ),
-    analyzeMeal: (input) =>
-      withLiveFallback(
-        (live) => live.meals.analyzeMeal(input),
-        () => mockAdapter.meals.analyzeMeal(input),
-      ),
+    analyzeMeal: (input) => {
+      if (liveAdapter && !isDemoModeEnabled()) {
+        if (!readAccessToken()) {
+          return Promise.resolve({
+            data: null,
+            meta: { request_id: "req_auth_required" },
+            error: {
+              code: "UNAUTHORIZED",
+              message:
+                "Sign in to run live AI meal analysis, or turn Demo Mode ON.",
+            },
+          });
+        }
+        return liveAdapter.meals.analyzeMeal(input);
+      }
+      return mockAdapter.meals.analyzeMeal(input);
+    },
   },
   workouts: {
     getRecommendation: () =>
