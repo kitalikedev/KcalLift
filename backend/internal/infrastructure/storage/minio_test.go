@@ -42,3 +42,21 @@ func TestHealthChecker(t *testing.T) {
 		}
 	})
 }
+
+func TestLocalHealthChecker(t *testing.T) {
+	checker := NewLocalHealthChecker(t.TempDir())
+	if err := checker.Check(context.Background()); err != nil {
+		t.Fatalf("expected writable temp dir to succeed, got %v", err)
+	}
+
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := checker.Check(canceled); err == nil {
+		t.Fatalf("expected error on canceled context")
+	}
+
+	emptyChecker := NewLocalHealthChecker("")
+	if err := emptyChecker.Check(context.Background()); err == nil {
+		t.Fatalf("expected error on empty baseDir")
+	}
+}

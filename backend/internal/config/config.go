@@ -21,10 +21,12 @@ type Config struct {
 	LogLevel             string        `validate:"required,oneof=debug info warn error"`
 	CORSAllowedOrigins   []string      `validate:"required,min=1,dive,required"`
 	DatabaseURL          string        `validate:"required"`
-	RedisAddr            string        `validate:"required"`
+	DBMaxOpenConns       int           `validate:"required,min=1,max=100"`
+	RedisURL             string
+	RedisAddr            string
 	RedisPassword        string
 	RedisDB              int           `validate:"min=0,max=15"`
-	S3Endpoint           string        `validate:"required,url"`
+	S3Endpoint           string        `validate:"omitempty,url"`
 	UploadDir            string        `validate:"required"`
 	GeminiAPIKey         string
 	GeminiTimeout        time.Duration `validate:"required"`
@@ -63,6 +65,10 @@ func Load() (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	dbMaxOpenConns, err := envInt("DB_MAX_OPEN_CONNS", 10)
+	if err != nil {
+		return nil, err
+	}
 	geminiTimeoutMs, err := envInt("GEMINI_TIMEOUT_MS", 10000)
 	if err != nil {
 		return nil, err
@@ -72,6 +78,16 @@ func Load() (*Config, error) {
 	jwtSecret := envString("JWT_SECRET", "")
 	if appEnv != "production" && jwtSecret == "" {
 		jwtSecret = "dev-only-jwt-secret-change-me-32ch"
+	}
+
+	redisURL := envString("REDIS_URL", "")
+	defaultRedisAddr := ""
+	if appEnv != "production" && redisURL == "" {
+		defaultRedisAddr = "localhost:6379"
+	}
+	defaultS3Endpoint := ""
+	if appEnv != "production" {
+		defaultS3Endpoint = "http://localhost:9000"
 	}
 
 	cfg := &Config{
@@ -84,10 +100,12 @@ func Load() (*Config, error) {
 			"DATABASE_URL",
 			"postgres://kcallift:kcallift_dev_password@localhost:5432/kcallift?sslmode=disable",
 		),
-		RedisAddr:          envString("REDIS_ADDR", "localhost:6379"),
+		DBMaxOpenConns:     dbMaxOpenConns,
+		RedisURL:           redisURL,
+		RedisAddr:          envString("REDIS_ADDR", defaultRedisAddr),
 		RedisPassword:      os.Getenv("REDIS_PASSWORD"),
 		RedisDB:            redisDB,
-		S3Endpoint:         envString("S3_ENDPOINT", "http://localhost:9000"),
+		S3Endpoint:         envString("S3_ENDPOINT", defaultS3Endpoint),
 		UploadDir:          envString("UPLOAD_DIR", "./uploads"),
 		GeminiAPIKey:       strings.TrimSpace(os.Getenv("GEMINI_API_KEY")),
 		GeminiTimeout:      time.Duration(geminiTimeoutMs) * time.Millisecond,

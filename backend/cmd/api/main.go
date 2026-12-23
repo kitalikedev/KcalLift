@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/kitalikedev/kcallift/backend/internal/config"
@@ -24,6 +25,13 @@ import (
 )
 
 const serviceName = "kcallift-api"
+
+type runtimeCacheStore interface {
+	Get(ctx context.Context, key string) (string, bool)
+	Set(ctx context.Context, key, value string, ttl time.Duration)
+	DeleteByPrefix(ctx context.Context, prefix string)
+	IncrWithTTL(ctx context.Context, key string, ttl time.Duration) int64
+}
 
 func main() {
 	cfg, err := config.Load()
@@ -49,7 +57,7 @@ func main() {
 	// Dependency Injection wiring
 	checkers := make(map[string]domain.HealthChecker, 3)
 
-	db, err := database.NewPostgres(cfg.DatabaseURL, cfg.SlowQueryThreshold, slowQueryLogger)
+	db, err := database.NewPostgres(cfg.DatabaseURL, cfg.SlowQueryThreshold, slowQueryLogger, cfg.DBMaxOpenConns)
 	if err != nil {
 		logger.Warn("postgres_init_warning", "error", err)
 	} else {
@@ -60,12 +68,33 @@ func main() {
 	}
 	checkers["postgres"] = database.NewPinger(db)
 
-	redisClient := cache.NewRedisClient(cfg.RedisAddr, cfg.RedisPassword, cfg.RedisDB)
-	defer func() { _ = redisClient.Close() }()
-	cacheStore := cache.NewRedisStore(redisClient)
-	checkers["redis"] = cache.NewPinger(redisClient)
+	var cacheStore runtimeCacheStore
+	switch {
+	case cfg.RedisURL != "":
+		redisClient, redisErr := cache.NewRedisClientFromURL(cfg.RedisURL)
+		if redisErr != nil {
+			logger.Warn("redis_url_invalid_using_memory_store", "error", redisErr)
+			cacheStore = cache.NewMemoryStore()
+		} else {
+			defer func() { _ = redisClient.Close() }()
+			cacheStore = cache.NewRedisStore(redisClient)
+			checkers["redis"] = cache.NewPinger(redisClient)
+		}
+	case cfg.RedisAddr != "":
+		redisClient := cache.NewRedisClient(cfg.RedisAddr, cfg.RedisPassword, cfg.RedisDB)
+		defer func() { _ = redisClient.Close() }()
+		cacheStore = cache.NewRedisStore(redisClient)
+		checkers["redis"] = cache.NewPinger(redisClient)
+	default:
+		logger.Info("redis_unconfigured_using_memory_store")
+		cacheStore = cache.NewMemoryStore()
+	}
 
-	checkers["storage"] = storage.NewHealthChecker(cfg.S3Endpoint)
+	if cfg.S3Endpoint != "" {
+		checkers["storage"] = storage.NewHealthChecker(cfg.S3Endpoint)
+	} else {
+		checkers["storage"] = storage.NewLocalHealthChecker(cfg.UploadDir)
+	}
 
 	healthRepo := repository.NewHealthRepository(checkers)
 	healthService := service.NewHealthService(serviceName, cfg.AppVersion, cfg.HealthCheckTimeout, healthRepo)
