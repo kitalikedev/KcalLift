@@ -47,7 +47,7 @@ html[data-theme="dark"] {
     rgba(255, 255, 255, 0.09) 0%,
     rgba(255, 255, 255, 0.025) 100%
   );
-  --glass-nav-bg: rgba(16, 16, 26, 0.78);
+  --glass-nav-bg: rgba(16, 16, 26, 0.9);
   --glass-pill-bg: rgba(20, 20, 32, 0.74);
   --glass-border: rgba(255, 255, 255, 0.14);
   --glass-highlight: rgba(255, 255, 255, 0.16);
@@ -98,7 +98,7 @@ html[data-theme="light"] {
     rgba(255, 255, 255, 0.92) 0%,
     rgba(255, 255, 255, 0.72) 100%
   );
-  --glass-nav-bg: rgba(255, 255, 255, 0.84);
+  --glass-nav-bg: rgba(255, 255, 255, 0.92);
   --glass-pill-bg: rgba(255, 255, 255, 0.86);
   --glass-border: rgba(17, 17, 28, 0.1);
   --glass-highlight: rgba(255, 255, 255, 0.95);

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -60,7 +61,7 @@ func NewAIAnalysisService(
 	timeout time.Duration,
 ) AIAnalysisService {
 	if timeout <= 0 {
-		timeout = 3500 * time.Millisecond
+		timeout = 10 * time.Second
 	}
 	return &aiAnalysisService{
 		analyzer:    analyzer,
@@ -103,6 +104,7 @@ func (s *aiAnalysisService) AnalyzeMeal(ctx context.Context, userID uuid.UUID, i
 			res.ImageKey = imageKey
 			return &res, nil
 		}
+		slog.Warn("ai_analyze_failed", "attempt", attempt+1, "error", err)
 		if errors.Is(ctx.Err(), context.Canceled) {
 			break
 		}

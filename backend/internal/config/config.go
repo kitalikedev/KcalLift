@@ -63,7 +63,7 @@ func Load() (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	geminiTimeoutMs, err := envInt("GEMINI_TIMEOUT_MS", 3500)
+	geminiTimeoutMs, err := envInt("GEMINI_TIMEOUT_MS", 10000)
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +99,7 @@ func Load() (*Config, error) {
 		HealthCheckTimeout: 2 * time.Second,
 		ReadHeaderTimeout:  5 * time.Second,
 		ReadTimeout:        15 * time.Second,
-		WriteTimeout:       15 * time.Second,
+		WriteTimeout:       30 * time.Second,
 		IdleTimeout:        60 * time.Second,
 		ShutdownTimeout:    10 * time.Second,
 	}
