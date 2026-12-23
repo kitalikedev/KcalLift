@@ -13,6 +13,7 @@ export type SliderProps = {
   formatValue?: (value: number) => string;
   minLabel?: string;
   maxLabel?: string;
+  presets?: readonly number[];
   disabled?: boolean;
   className?: string;
 };
@@ -27,6 +28,7 @@ export function Slider({
   formatValue = (v) => `${v.toFixed(2)}x`,
   minLabel = `${min.toFixed(2)}x`,
   maxLabel = `${max.toFixed(2)}x`,
+  presets,
   disabled = false,
   className,
 }: SliderProps) {
@@ -43,7 +45,7 @@ export function Slider({
         >
           {label}
         </label>
-        <span className="font-mono text-lg font-bold text-accent tabular-nums">
+        <span className="font-mono text-lg font-bold text-accent-text tabular-nums">
           {formatValue(clamped)}
         </span>
       </div>
@@ -59,9 +61,9 @@ export function Slider({
           disabled={disabled}
           onChange={(event) => onChange(Number(event.target.value))}
           style={{
-            background: `linear-gradient(to right, #bef264 0%, #bef264 ${percent}%, #3f3f46 ${percent}%, #3f3f46 100%)`,
+            background: `linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) ${percent}%, var(--color-border-strong) ${percent}%, var(--color-border-strong) 100%)`,
           }}
-          className="h-2 w-full cursor-pointer appearance-none rounded-full border border-white/10 accent-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-2 w-full cursor-pointer appearance-none rounded-full border border-border-subtle accent-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-text disabled:cursor-not-allowed disabled:opacity-50"
         />
       </div>
 
@@ -69,6 +71,35 @@ export function Slider({
         <span>{minLabel}</span>
         <span>{maxLabel}</span>
       </div>
+
+      {presets && presets.length > 0 ? (
+        <div
+          className="flex flex-wrap items-center gap-1.5 pt-1"
+          role="group"
+          aria-label={`${label} quick presets`}
+        >
+          {presets.map((preset) => {
+            const active = Math.abs(clamped - preset) < 0.01;
+            return (
+              <button
+                key={preset}
+                type="button"
+                disabled={disabled}
+                aria-pressed={active}
+                onClick={() => onChange(preset)}
+                className={cn(
+                  "min-h-11 min-w-11 flex-1 cursor-pointer rounded-lg border px-2 font-mono text-xs font-medium tabular-nums transition-all duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50",
+                  active
+                    ? "border-accent bg-accent text-accent-fg font-semibold"
+                    : "border-border-subtle bg-bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",
+                )}
+              >
+                {preset}x
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }

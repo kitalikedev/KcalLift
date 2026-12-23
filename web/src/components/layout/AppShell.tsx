@@ -3,10 +3,11 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AlertTriangle, Flame, LogOut } from "lucide-react";
+import { AlertTriangle, Flame, LogOut, Plus } from "lucide-react";
 import { DemoModeToggle } from "@/components/layout/DemoModeToggle";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { APP_NAV_ITEMS } from "@/components/layout/navigation";
-import { ToastViewport } from "@/components/ui";
+import { ToastViewport, getButtonClassName } from "@/components/ui";
 import { useDemoMode } from "@/hooks/useDemoMode";
 import { useProfileTargets } from "@/hooks/useProfileTargets";
 import { cn } from "@/lib/cn";
@@ -22,27 +23,24 @@ export function AppShell({ children }: AppShellProps) {
   const { profile } = useProfileTargets();
 
   return (
-    <div className="flex min-h-dvh w-full bg-bg-canvas text-text-primary">
-      {/* Desktop Fixed Liquid Glass Sidebar (>= 768px) */}
+    <div className="ambient-canvas flex min-h-dvh w-full bg-bg-canvas text-text-primary">
+      {/* Desktop Slim Icon Rail (>= 768px) */}
       <aside
         aria-label="Primary navigation"
-        className="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:justify-between md:border-r md:border-white/10 md:bg-[#0D0D10]/85 md:p-4 md:backdrop-blur-xl"
+        className="hidden md:sticky md:top-0 md:z-30 md:flex md:h-dvh md:w-[72px] md:shrink-0 md:flex-col md:items-center md:justify-between md:border-r md:border-border-subtle md:bg-bg-surface/90 md:py-4 md:backdrop-blur-xl"
       >
-        <div className="space-y-6">
+        <div className="flex flex-col items-center gap-6">
           <Link
             href="/dashboard"
             prefetch
-            className="flex min-h-11 items-center gap-2.5 rounded-lg px-2 transition-opacity hover:opacity-90"
+            title="KcalLift Dashboard"
+            aria-label="KcalLift Dashboard"
+            className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-accent-fg transition-transform duration-150 hover:bg-accent-hover active:scale-[0.96]"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-fg shadow-sm">
-              <Flame className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <span className="text-base font-bold tracking-tight text-text-primary">
-              KcalLift
-            </span>
+            <Flame className="h-5 w-5" strokeWidth={1.85} aria-hidden="true" />
           </Link>
 
-          <nav className="space-y-1.5">
+          <nav className="flex flex-col items-center gap-2">
             {APP_NAV_ITEMS.map(({ href, label, icon: Icon }) => {
               const active = pathname === href || pathname.startsWith(`${href}/`);
               return (
@@ -50,78 +48,108 @@ export function AppShell({ children }: AppShellProps) {
                   key={href}
                   href={href}
                   prefetch
+                  title={label}
+                  aria-label={label}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-11 items-center gap-3 rounded-xl border px-3 text-sm transition-all duration-150 ease-out active:scale-[0.98]",
+                    "flex h-11 w-11 items-center justify-center rounded-xl border transition-all duration-150 ease-out active:scale-[0.96]",
                     active
-                      ? "glass-pill border-accent/45 font-semibold text-accent"
-                      : "border-transparent font-medium text-text-secondary hover:border-white/10 hover:bg-white/[0.04] hover:text-text-primary",
+                      ? "border-accent bg-accent text-accent-fg"
+                      : "border-transparent text-text-secondary hover:border-border-subtle hover:bg-bg-elevated hover:text-text-primary",
                   )}
                 >
-                  <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                  <span>{label}</span>
+                  <Icon className="h-[19px] w-[19px]" strokeWidth={1.75} aria-hidden="true" />
                 </Link>
               );
             })}
           </nav>
         </div>
 
-        <div className="space-y-3">
-          <div className="glass-surface rounded-xl p-3.5 transition-all duration-200">
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-text-muted">
-                Daily Target
-              </p>
-              {profile ? (
-                <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-accent">
-                  {profile.goal}
-                </span>
-              ) : null}
-            </div>
-            <p className="mt-1 font-mono text-base font-bold text-text-primary tabular-nums">
-              {profile ? formatNumber(profile.target_calories) : "—"}{" "}
-              <span className="text-xs font-normal text-text-muted">kcal</span>
-            </p>
-            <p className="mt-1 font-mono text-[11px] text-text-secondary tabular-nums">
-              {profile
-                ? `P ${profile.target_protein_g}g • C ${profile.target_carbs_g}g • F ${profile.target_fat_g}g`
-                : "Syncing targets..."}
-            </p>
-          </div>
-
-          <DemoModeToggle />
-
+        <div className="flex flex-col items-center gap-2">
+          <ThemeToggle iconOnly />
           <Link
             href="/"
             prefetch
-            className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-white/[0.04] hover:text-text-primary"
+            title="Back to Home"
+            aria-label="Back to Home"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-transparent text-text-secondary transition-colors hover:border-border-subtle hover:bg-bg-elevated hover:text-text-primary"
           >
             <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            <span>Back to Home</span>
           </Link>
         </div>
       </aside>
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
+        {/* Desktop Top Telemetry KPI Strip (>= 768px) */}
+        <header className="glass-nav sticky top-0 z-20 hidden h-16 items-center justify-between gap-4 rounded-none border-x-0 border-t-0 px-6 md:flex lg:px-8">
+          <div className="flex min-w-0 items-center gap-2.5 overflow-x-auto">
+            <span className="text-sm font-bold tracking-tight text-text-primary">
+              KcalLift
+            </span>
+            <span className="h-4 w-px bg-border-subtle" aria-hidden="true" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-bg-elevated/80 px-3 py-1.5 font-mono text-xs tabular-nums">
+              <span className="text-text-muted">Target</span>
+              <span className="font-semibold text-text-primary">
+                {profile ? `${formatNumber(profile.target_calories)} kcal` : "—"}
+              </span>
+              {profile ? (
+                <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-accent-text">
+                  {profile.goal}
+                </span>
+              ) : null}
+            </div>
+            {profile ? (
+              <div className="hidden items-center gap-2.5 rounded-full border border-border-subtle bg-bg-elevated/80 px-3 py-1.5 font-mono text-xs tabular-nums lg:inline-flex">
+                <span className="text-macro-protein">P {profile.target_protein_g}g</span>
+                <span className="text-border-strong">&bull;</span>
+                <span className="text-macro-carbs">C {profile.target_carbs_g}g</span>
+                <span className="text-border-strong">&bull;</span>
+                <span className="text-macro-fat">F {profile.target_fat_g}g</span>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <DemoModeToggle compact />
+            <ThemeToggle />
+            {pathname !== "/log" ? (
+              <Link
+                href="/log"
+                prefetch
+                className={getButtonClassName({
+                  variant: "primary",
+                  className: "rounded-full px-4 text-xs",
+                })}
+              >
+                <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                Log Meal
+              </Link>
+            ) : null}
+          </div>
+        </header>
+
         {/* Mobile Liquid Glass Top Header (< 768px) */}
-        <header className="glass-nav sticky top-0 z-20 flex h-14 items-center justify-between rounded-none border-x-0 border-t-0 border-b border-white/10 px-4 md:hidden">
+        <header className="glass-nav sticky top-0 z-20 flex h-14 items-center justify-between rounded-none border-x-0 border-t-0 px-4 md:hidden">
           <Link
             href="/dashboard"
             prefetch
             className="flex min-h-11 items-center gap-2"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-accent-fg">
-              <Flame className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-fg">
+              <Flame className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
             </span>
             <span className="text-sm font-bold tracking-tight text-text-primary">
               KcalLift
             </span>
           </Link>
-          <DemoModeToggle compact />
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle iconOnly />
+            <DemoModeToggle compact />
+          </div>
         </header>
 
-        <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-5 pb-[calc(6.75rem+env(safe-area-inset-bottom))] sm:px-6 md:py-8 md:pb-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 pb-[calc(6.75rem+env(safe-area-inset-bottom))] sm:px-6 md:px-8 md:py-7 md:pb-8">
           {demoMode ? (
             <div
               role="status"
@@ -142,12 +170,12 @@ export function AppShell({ children }: AppShellProps) {
         </main>
       </div>
 
-      {/* Floating Liquid Glass Mobile Dock (< 768px) */}
+      {/* Floating Mobile Bottom Dock (< 768px) with Centered Violet Scan/Log Focal Action */}
       <nav
         aria-label="Mobile navigation"
         className="glass-nav fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md rounded-2xl p-1.5 md:hidden"
       >
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-4 items-center gap-1">
           {APP_NAV_ITEMS.map(({ href, mobileLabel, icon: Icon, isPrimaryCta }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
             return (
@@ -157,15 +185,18 @@ export function AppShell({ children }: AppShellProps) {
                 prefetch
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-[11px] font-medium transition-all duration-150 ease-out active:scale-[0.96]",
+                  "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-[11px] font-medium transition-all duration-150 ease-out active:scale-[0.96]",
                   isPrimaryCta
-                    ? "bg-accent font-semibold text-accent-fg hover:bg-accent-hover"
+                    ? cn(
+                        "bg-accent font-semibold text-accent-fg hover:bg-accent-hover",
+                        active && "ring-2 ring-accent-text ring-offset-2 ring-offset-bg-canvas",
+                      )
                     : active
-                      ? "bg-white/10 font-semibold text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+                      ? "bg-accent/15 font-semibold text-accent-text"
                       : "text-text-secondary hover:text-text-primary",
                 )}
               >
-                <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <Icon className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                 <span>{mobileLabel}</span>
               </Link>
             );
