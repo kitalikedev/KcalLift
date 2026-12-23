@@ -1,17 +1,17 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, Flame, Plus } from "lucide-react";
 import { ClosedLoopSyncCard } from "@/components/features/dashboard/ClosedLoopSyncCard";
 import { MacroRing } from "@/components/features/dashboard/MacroRing";
 import { MealHistorySection } from "@/components/features/dashboard/MealHistorySection";
 import {
-  Badge,
   Button,
   Card,
-  CardHeader,
+  DashboardSkeleton,
   InlineErrorBanner,
-  ProgressBar,
+  SegmentedArcGauge,
   SkeletonCard,
 } from "@/components/ui";
 import { useDashboard } from "@/hooks/useDashboard";
@@ -50,6 +50,8 @@ export default function DashboardPage() {
     deleteMeal,
   } = useDashboard();
 
+  const isOverBudget = summary ? summary.remaining_calories < 0 : false;
+
   return (
     <div className="space-y-6">
       {/* Header & Date Navigator */}
@@ -68,14 +70,14 @@ export default function DashboardPage() {
             type="button"
             aria-label="Previous day"
             onClick={() => shiftDate(-1)}
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-border-subtle bg-bg-surface text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
           >
             <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
           </button>
           <Button
             variant={isToday ? "primary" : "secondary"}
             onClick={goToToday}
-            className="font-mono text-xs"
+            className="rounded-xl font-mono text-xs"
           >
             Today
           </Button>
@@ -83,7 +85,7 @@ export default function DashboardPage() {
             type="button"
             aria-label="Next day"
             onClick={() => shiftDate(1)}
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-border-subtle bg-bg-surface text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
           >
             <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
           </button>
@@ -93,87 +95,107 @@ export default function DashboardPage() {
       {error ? <InlineErrorBanner message={error} onRetry={reload} /> : null}
 
       {isInitialLoading || !summary ? (
-        <div className="space-y-4">
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-        </div>
+        <DashboardSkeleton />
       ) : (
-        <div className="animate-fade-slide-up space-y-6">
-          {/* Hero Calorie Progress + SVG Macro Ring */}
-          <Card className="space-y-5">
-            <CardHeader className="flex-col sm:flex-row sm:items-center">
-              <div className="space-y-1">
-                <p className="font-mono text-xs uppercase tracking-wider text-text-muted">
-                  Remaining Today
-                </p>
-                <p className="font-mono text-3xl font-bold text-text-primary tabular-nums">
-                  {formatNumber(summary.remaining_calories)}{" "}
-                  <span className="text-sm font-normal text-text-muted">kcal</span>
-                </p>
-                <p className="font-mono text-xs text-text-secondary tabular-nums">
-                  {formatNumber(summary.consumed_calories)} /{" "}
-                  {formatNumber(summary.target_calories)} eaten
-                </p>
-              </div>
-
-              <MacroRing
-                proteinG={summary.consumed_protein_g}
-                proteinTargetG={summary.target_protein_g}
-                carbsG={summary.consumed_carbs_g}
-                carbsTargetG={summary.target_carbs_g}
-                fatG={summary.consumed_fat_g}
-                fatTargetG={summary.target_fat_g}
-              />
-            </CardHeader>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-text-secondary">Daily Calorie Budget</span>
-                <Badge
-                  tone={summary.remaining_calories >= 0 ? "success" : "warning"}
-                  mono
-                >
-                  {Math.round(
-                    (summary.consumed_calories / Math.max(1, summary.target_calories)) *
-                      100,
-                  )}
-                  %
-                </Badge>
-              </div>
-              <ProgressBar
+        <div className="animate-fade-slide-up grid items-start gap-6 lg:grid-cols-12">
+          {/* Left Primary Telemetry Column (7/12) */}
+          <div className="space-y-6 lg:col-span-7">
+            {/* Hero Segmented Semicircular Calorie Arc + Target Macro Bars */}
+            <Card className="space-y-6">
+              <SegmentedArcGauge
                 value={summary.consumed_calories}
                 max={summary.target_calories}
-                tone={summary.remaining_calories >= 0 ? "accent" : "warning"}
+                segments={10}
+                tone={isOverBudget ? "warning" : "accent"}
+                ariaLabel={`Consumed ${summary.consumed_calories} of ${summary.target_calories} kcal`}
+                centerTop={
+                  <div className="flex flex-col items-center gap-1">
+                    <Flame
+                      className={
+                        isOverBudget
+                          ? "h-4 w-4 text-status-warning"
+                          : "h-4 w-4 text-accent-text"
+                      }
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                    <span className="font-mono text-[11px] text-text-muted">
+                      {isToday ? "Consumed Today" : selectedDate}
+                    </span>
+                  </div>
+                }
+                centerValue={
+                  <>
+                    {formatNumber(summary.consumed_calories)}{" "}
+                    <span className="text-sm font-normal text-text-muted">kcal</span>
+                  </>
+                }
+                centerSubtitle={
+                  isOverBudget ? (
+                    <span className="font-semibold text-status-warning">
+                      {formatNumber(Math.abs(summary.remaining_calories))} kcal over goal
+                    </span>
+                  ) : (
+                    <span className="text-accent-text">
+                      Goal {formatNumber(summary.target_calories)} kcal &bull;{" "}
+                      {formatNumber(summary.remaining_calories)} left
+                    </span>
+                  )
+                }
               />
-            </div>
-          </Card>
 
-          {/* Closed-Loop Nutrition <-> Training Sync */}
-          <ClosedLoopSyncCard
-            summary={summary}
-            isMutating={isMutating}
-            onQuickAdd={quickAddFood}
-          />
+              {/* Full-Width '+' Quick-Log Action Bar (Mobile Mockup Signature) */}
+              <Link
+                href="/log"
+                prefetch
+                aria-label="Quick log a meal"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-border-subtle bg-bg-elevated text-sm font-semibold text-text-primary transition-all duration-150 hover:border-accent/50 hover:text-accent-text active:scale-[0.99]"
+              >
+                <Plus className="h-4 w-4 text-accent-text" strokeWidth={2.25} aria-hidden="true" />
+                <span>Quick Log Meal</span>
+              </Link>
 
-          {/* Lazy-Loaded 7-Day Trend Chart */}
-          <SevenDayTrendChart
-            points={summary.seven_day_trend}
-            targetCalories={summary.target_calories}
-          />
+              <div className="border-t border-border-subtle pt-5">
+                <MacroRing
+                  proteinG={summary.consumed_protein_g}
+                  proteinTargetG={summary.target_protein_g}
+                  carbsG={summary.consumed_carbs_g}
+                  carbsTargetG={summary.target_carbs_g}
+                  fatG={summary.consumed_fat_g}
+                  fatTargetG={summary.target_fat_g}
+                />
+              </div>
+            </Card>
 
-          {/* Dynamic Meal History & Filters */}
-          <MealHistorySection
-            meals={meals}
-            filters={filters}
-            hasActiveFilters={hasActiveFilters}
-            isRefreshing={isRefreshing}
-            isMutating={isMutating}
-            onUpdateFilter={updateFilter}
-            onClearFilters={clearFilters}
-            onEditMeal={updateMealTitleOrPortion}
-            onDeleteMeal={deleteMeal}
-          />
+            {/* Closed-Loop Nutrition <-> Training Sync */}
+            <ClosedLoopSyncCard
+              summary={summary}
+              isMutating={isMutating}
+              onQuickAdd={quickAddFood}
+            />
+
+            {/* Lazy-Loaded 7-Day Trend Chart */}
+            <SevenDayTrendChart
+              points={summary.seven_day_trend}
+              targetCalories={summary.target_calories}
+            />
+          </div>
+
+          {/* Right Companion Column: Dynamic Meal Feed (5/12) */}
+          <div className="lg:col-span-5">
+            <MealHistorySection
+              meals={meals}
+              targetCalories={summary.target_calories}
+              filters={filters}
+              hasActiveFilters={hasActiveFilters}
+              isRefreshing={isRefreshing}
+              isMutating={isMutating}
+              onUpdateFilter={updateFilter}
+              onClearFilters={clearFilters}
+              onEditMeal={updateMealTitleOrPortion}
+              onDeleteMeal={deleteMeal}
+            />
+          </div>
         </div>
       )}
     </div>

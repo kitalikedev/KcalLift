@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { Badge, Card, CardHeader, CardTitle } from "@/components/ui";
-import type { DailyTrendPoint } from "@/types/api";
+import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
+import type { DailyTrendPoint } from "@/types/api";
 
 type SevenDayTrendChartProps = {
   points: DailyTrendPoint[];
@@ -14,21 +15,36 @@ export function SevenDayTrendChart({
   points,
   targetCalories,
 }: SevenDayTrendChartProps) {
-  const [activeIndex, setActiveIndex] = useState(points.length - 1);
   const safePoints = points.length > 0 ? points : [];
-  const selected = safePoints[activeIndex] ?? safePoints[safePoints.length - 1];
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const activeIndex =
+    selectedIndex !== null && selectedIndex < safePoints.length
+      ? selectedIndex
+      : Math.max(0, safePoints.length - 1);
+  const selected = safePoints[activeIndex];
+
+  const loggedPoints = safePoints.filter((pt) => pt.calories > 0);
+  const avgCalories =
+    loggedPoints.length > 0
+      ? Math.round(
+          loggedPoints.reduce((acc, pt) => acc + pt.calories, 0) /
+            loggedPoints.length,
+        )
+      : 0;
+  const onTargetDays = loggedPoints.filter(
+    (pt) => Math.abs(pt.calories - targetCalories) <= Math.max(150, targetCalories * 0.12),
+  ).length;
 
   const maxCal = Math.max(
-    targetCalories * 1.15,
+    targetCalories * 1.18,
     ...safePoints.map((p) => p.calories),
     2000,
   );
-  const minCal = 0;
 
   const width = 640;
-  const height = 140;
+  const height = 152;
   const padX = 24;
-  const padY = 18;
+  const padY = 20;
   const usableW = width - padX * 2;
   const usableH = height - padY * 2;
 
@@ -37,7 +53,7 @@ export function SevenDayTrendChart({
       ? padX
       : padX + (idx / (safePoints.length - 1)) * usableW;
   const toY = (val: number) =>
-    padY + usableH - ((val - minCal) / (maxCal - minCal)) * usableH;
+    padY + usableH - (val / maxCal) * usableH;
 
   const targetY = toY(targetCalories);
   const baseLineY = padY + usableH;
@@ -48,7 +64,7 @@ export function SevenDayTrendChart({
     safePoints.length > 0
       ? `${toX(0)},${baseLineY} ${polylinePoints} ${toX(safePoints.length - 1)},${baseLineY}`
       : "";
-  const activeCx = safePoints.length > 0 ? toX(Math.min(activeIndex, safePoints.length - 1)) : padX;
+  const activeCx = safePoints.length > 0 ? toX(activeIndex) : padX;
 
   return (
     <Card className="space-y-4">
@@ -64,9 +80,14 @@ export function SevenDayTrendChart({
             </p>
           ) : null}
         </div>
-        <Badge tone="accent" mono>
-          Target {formatNumber(targetCalories)} kcal
-        </Badge>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge tone="neutral" mono>
+            Avg {formatNumber(avgCalories)}
+          </Badge>
+          <Badge tone="accent" mono>
+            On Target {onTargetDays}/{safePoints.length || 7}
+          </Badge>
+        </div>
       </CardHeader>
 
       <div className="w-full overflow-hidden">
@@ -78,8 +99,8 @@ export function SevenDayTrendChart({
         >
           <defs>
             <linearGradient id="kcal-trend-area" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#BEF264" stopOpacity="0.24" />
-              <stop offset="100%" stopColor="#BEF264" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--color-accent)" stopOpacity="0.26" />
+              <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0" />
             </linearGradient>
           </defs>
           <line
@@ -87,18 +108,28 @@ export function SevenDayTrendChart({
             y1={targetY}
             x2={width - padX}
             y2={targetY}
-            stroke="#3F3F46"
+            stroke="var(--color-border-strong)"
             strokeWidth="1.25"
             strokeDasharray="5 5"
           />
+          <text
+            x={width - padX}
+            y={Math.max(12, targetY - 6)}
+            textAnchor="end"
+            fill="var(--color-text-muted)"
+            fontSize="10"
+            fontFamily="var(--font-mono)"
+          >
+            Target {formatNumber(targetCalories)}
+          </text>
           {safePoints.length > 0 ? (
             <line
               x1={activeCx}
               y1={padY}
               x2={activeCx}
               y2={baseLineY}
-              stroke="#BEF264"
-              strokeOpacity="0.25"
+              stroke="var(--color-accent)"
+              strokeOpacity="0.28"
               strokeWidth="1"
               className="transition-all duration-200 ease-out"
             />
@@ -109,7 +140,7 @@ export function SevenDayTrendChart({
           {polylinePoints ? (
             <polyline
               fill="none"
-              stroke="#BEF264"
+              stroke="var(--color-accent)"
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -126,21 +157,28 @@ export function SevenDayTrendChart({
                   <circle
                     cx={cx}
                     cy={cy}
-                    r={10}
-                    fill="#BEF264"
-                    fillOpacity="0.16"
+                    r={11}
+                    fill="var(--color-accent)"
+                    fillOpacity="0.18"
                     className="pointer-events-none"
                   />
                 ) : null}
                 <circle
                   cx={cx}
                   cy={cy}
+                  r={18}
+                  fill="transparent"
+                  className="cursor-pointer"
+                  onClick={() => setSelectedIndex(idx)}
+                />
+                <circle
+                  cx={cx}
+                  cy={cy}
                   r={active ? 6 : 4}
-                  fill={active ? "#BEF264" : "#111114"}
-                  stroke="#BEF264"
+                  fill={active ? "var(--color-accent)" : "var(--color-bg-surface)"}
+                  stroke="var(--color-accent)"
                   strokeWidth="2"
-                  className="cursor-pointer transition-all duration-200 ease-out"
-                  onClick={() => setActiveIndex(idx)}
+                  className="pointer-events-none transition-all duration-200 ease-out"
                 />
               </g>
             );
@@ -152,12 +190,13 @@ export function SevenDayTrendChart({
             <button
               key={pt.date}
               type="button"
-              onClick={() => setActiveIndex(idx)}
-              className={`min-h-8 cursor-pointer rounded px-1 font-mono text-[11px] tabular-nums transition-colors ${
+              onClick={() => setSelectedIndex(idx)}
+              className={cn(
+                "min-h-11 cursor-pointer rounded-lg px-1 font-mono text-[11px] tabular-nums transition-colors",
                 idx === activeIndex
-                  ? "bg-bg-elevated font-semibold text-accent"
-                  : "text-text-muted hover:text-text-primary"
-              }`}
+                  ? "bg-accent/15 font-semibold text-accent-text"
+                  : "text-text-muted hover:bg-bg-elevated hover:text-text-primary",
+              )}
             >
               {pt.label}
             </button>
