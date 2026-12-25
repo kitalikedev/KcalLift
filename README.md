@@ -98,31 +98,14 @@ docker compose exec backend kcallift-seed
 | :---: |
 | ![Grafana Prometheus Monitoring](docs/screenshots/grafana.png) |
 
-<details>
-<summary><strong>Initial Figma Wireframe Sheets (Design Archive)</strong></summary>
-
-| Tokens & App Shell (`375px` / `>= 768px`) | Landing & Friendly Error Pages |
-| :---: | :---: |
-| ![Tokens and App Shell](docs/wireframes/00-tokens-and-app-shell.png) | ![Landing and Friendly Error Pages](docs/wireframes/01-landing-and-errors.png) |
-
-| Auth & Onboarding | Daily Dashboard & Closed-Loop Sync |
-| :---: | :---: |
-| ![Auth and Onboarding](docs/wireframes/02-auth-and-onboarding.png) | ![Daily Dashboard and Closed-Loop Sync](docs/wireframes/03-dashboard-sync.png) |
-
-| Dual-Mode Calorie Logger & Portion Slider | Adaptive Workouts & Profile |
-| :---: | :---: |
-| ![Calorie Logger and Portion Slider](docs/wireframes/04-calorie-logger-slider.png) | ![Workouts and Profile](docs/wireframes/05-workouts-and-profile.png) |
-
-</details>
-
 ---
 
 ## 4. Verification & Quality Snapshot
 
 | Check | Command | Latest Result |
 | :--- | :--- | :--- |
-| **Go Backend** | `go vet ./... && go test -race -coverpkg=./... ./... && go build ./...` | Passing (**`75.3%`** total coverage, CI enforces `> 70%`) |
-| **Web Client** | `pnpm typecheck && pnpm lint && pnpm test && pnpm build` | Passing (**`23/23`** Vitest tests, **`11/11`** routes) |
+| **Go Backend** | `go vet ./... && go test -race -coverpkg=./... ./... && go build ./...` | Passing (**`75.7%`** total coverage, CI enforces `> 70%`) |
+| **Web Client** | `pnpm typecheck && pnpm lint && pnpm test && pnpm build` | Passing (**`24/24`** Vitest tests, **`11/11`** routes, **`5/5`** Playwright E2E) |
 | **Playwright E2E** | `pnpm test:e2e` | Passing (**`5/5`** core journeys, Dark/Light & `375px`/`1440px`) |
 | **Docker Compose** | `docker compose --profile monitoring --profile app config --quiet` | Valid (`postgres`, `redis`, `minio`, `backend`, `web`, `prometheus`, `grafana`) |
 
@@ -289,4 +272,3 @@ Running `go run ./cmd/seed` (or `docker compose exec backend kcallift-seed`) ide
 - **5-Sprint Roadmap**: [`docs/specs/PLAN.md`](./docs/specs/PLAN.md)
 - **REST API Reference**: [`API_DOCS.md`](./API_DOCS.md) • [`backend/docs/openapi.json`](./backend/docs/openapi.json) • Scalar UI at `/docs`
 - **Monitoring Config**: [`monitoring/`](./monitoring/) (`prometheus.yml`, `alert_rules.yml`, Grafana datasource provisioning)
-- **UI Wireframes (Figma & Archive PNGs)**: [`docs/wireframes/`](./docs/wireframes/) • [Figma Design File](https://www.figma.com/design/QH8yqClbKPfpmQl1O8hKjc)
