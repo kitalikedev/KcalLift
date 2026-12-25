@@ -47,7 +47,7 @@ docker compose exec backend kcallift-seed
 
 ### 2.1. Architecture Highlights
 - **Two-Repo API-First Design**: Repo 1 (`KcalLift`: `backend/` + `web/`) acts as the **Single Source of Truth**. All business logic lives in the Go backend (**Thin Client** on Web), exposing versioned `/api/v1/*` JSON endpoints (`{ data, meta, error }`) and an embedded OpenAPI `3.0.3` spec (`backend/docs/openapi.json`) so future Repo 2 (`KcalLift-mobile` — React Native Expo for iOS & Android) consumes the same contract with zero backend refactoring.
-- **Resilient User Experience**: Single-font (`Plus Jakarta Sans` + `tabular-nums`) Periwinkle-Violet & Teal **Liquid Glass** UI supporting both Obsidian Dark and Pearlescent Light modes, client-side WebP compression (`< 500KB`), a real-time **Human-in-the-Loop portion slider (`0.25x`–`2.50x`)**, tactile hover/click motion, **Closed-Loop Nutrition ↔ Training Sync**, and automatic **Demo Fallback** when external AI calls time out (`> 3.5s`) or run offline.
+- **Resilient User Experience**: Single-font (`Plus Jakarta Sans` + `tabular-nums`) Neutral Studio & Crisp Violet **Liquid Glass** UI supporting both Obsidian Dark and Pearlescent Light modes, client-side WebP compression (`< 500KB`), a real-time **Human-in-the-Loop portion slider (`0.25x`–`2.50x`)**, tactile hover/click motion, **Closed-Loop Nutrition ↔ Training Sync**, and automatic **Demo Fallback** when external AI calls time out (`> 3.5s`) or run offline.
 
 ### 2.2. Tech Stack
 
@@ -59,7 +59,7 @@ docker compose exec backend kcallift-seed
 | **Auth & API Docs** | HS256 JWT Access/Refresh Tokens with rotation & **Token Scopes** (`read:meals`, `write:meals`, `ai:analyze`, `admin`, ...), `bcrypt`, double-submit CSRF, embedded OpenAPI `3.0.3` + Scalar UI (`/docs`) |
 | **External AI & Storage** | `google.golang.org/genai` `v1.85` (`gemini-3.5-flash-lite` Structured JSON Output + `10s` timeout/retry/fallback), S3-compatible endpoint health (MinIO dev / R2 prod) + path-guarded local fallback |
 | **Monitoring & Caching** | Redis 7 (`go-redis/v9` fail-soft + `ETag`/`304` + prefix invalidation + fixed-window rate limit), `log/slog` JSON logs, webhook alerter, GORM Slow Query Alert (`> 200ms`), `pprof` (`admin`, non-prod), Prometheus + Grafana |
-| **Testing & DevOps** | Go `testing` + `httptest` + SQLite in-memory GORM integration tests (`76.2%` coverage), Vitest `5.1` (`24/24` tests), Playwright E2E (`5/5` specs), multi-stage non-root `Dockerfile`s, GitHub Actions CI |
+| **Testing & DevOps** | Go `testing` + `httptest` + SQLite in-memory GORM integration tests (`75.7%` coverage), Vitest `5.1` (`24/24` tests), Playwright E2E (`5/5` specs), multi-stage non-root `Dockerfile`s, GitHub Actions CI |
 
 ---
 
