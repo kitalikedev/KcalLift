@@ -175,7 +175,7 @@ export default function LogMealPage() {
                       <div
                         key={item.tempId}
                         className={cn(
-                          "glass-pill absolute flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] font-semibold text-text-primary tabular-nums",
+                          "glass-pill absolute flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold text-text-primary tabular-nums",
                           CALLOUT_PIN_POSITIONS[idx],
                         )}
                       >
@@ -199,7 +199,7 @@ export default function LogMealPage() {
                       <p className="truncate font-medium text-text-primary">
                         {compressedPhoto.file.name}
                       </p>
-                      <p className="font-mono text-[11px] text-status-success tabular-nums">
+                      <p className="text-[11px] font-semibold text-status-success tabular-nums">
                         {(compressedPhoto.compressedBytes / 1024).toFixed(0)} KB WebP
                         &bull; {compressedPhoto.width}&times;{compressedPhoto.height}px
                       </p>
@@ -237,7 +237,7 @@ export default function LogMealPage() {
                         ? "Drop meal photo to compress"
                         : "Tap, capture, or drag a meal photo"}
                   </span>
-                  <span className="font-mono text-[11px] text-text-muted">
+                  <span className="text-[11px] font-medium text-text-muted">
                     JPEG, PNG, WebP &bull; auto-optimized &lt; 500KB
                   </span>
                   <input
@@ -268,7 +268,7 @@ export default function LogMealPage() {
                 helperText="Supports English and Vietnamese dishes."
               />
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-mono text-[11px] text-text-muted">
+                <span className="text-[11px] font-medium text-text-muted">
                   Try sample:
                 </span>
                 {SAMPLE_QUICK_NOTES.map((sample) => (

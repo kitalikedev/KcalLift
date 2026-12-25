@@ -179,7 +179,7 @@ export function ProfileMetricsForm({
         </Select>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 rounded-xl border border-border-subtle bg-bg-elevated p-4 font-mono text-xs tabular-nums sm:grid-cols-4">
+      <div className="glass-pill grid grid-cols-2 gap-3 rounded-2xl p-4 text-xs tabular-nums sm:grid-cols-4">
         <div>
           <p className="text-text-muted">BMR</p>
           <p className="mt-1 text-sm font-bold text-text-secondary">

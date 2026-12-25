@@ -37,19 +37,19 @@ export function OnboardingTargetsStep({
       <div className="grid grid-cols-3 gap-3 rounded-xl border border-border-subtle bg-bg-elevated p-4">
         <div>
           <p className="text-xs text-text-muted">BMR</p>
-          <p className="mt-1 font-mono text-lg font-bold text-text-secondary tabular-nums">
+          <p className="mt-1 text-lg font-extrabold text-text-secondary tabular-nums">
             {formatNumber(form.bmr)}
           </p>
         </div>
         <div>
           <p className="text-xs text-text-muted">TDEE</p>
-          <p className="mt-1 font-mono text-lg font-bold text-text-primary tabular-nums">
+          <p className="mt-1 text-lg font-extrabold text-text-primary tabular-nums">
             {formatNumber(form.tdee)}
           </p>
         </div>
         <div>
           <p className="text-xs text-text-muted">Daily Goal</p>
-          <p className="mt-1 font-mono text-lg font-bold text-accent tabular-nums">
+          <p className="mt-1 text-lg font-extrabold text-accent-text tabular-nums">
             {formatNumber(form.target_calories)}
           </p>
         </div>

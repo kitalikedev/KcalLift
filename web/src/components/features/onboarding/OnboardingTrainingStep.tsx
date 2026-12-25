@@ -159,7 +159,7 @@ export function OnboardingTrainingStep({
               type="button"
               onClick={() => onUpdateField("workout_days_per_week", days)}
               className={cn(
-                "min-h-11 cursor-pointer rounded-lg border font-mono text-sm font-semibold tabular-nums transition-colors",
+                "min-h-11 cursor-pointer rounded-full border text-sm font-bold tabular-nums transition-colors",
                 form.workout_days_per_week === days
                   ? "border-accent bg-bg-elevated text-accent"
                   : "border-border-subtle bg-bg-elevated text-text-secondary",
