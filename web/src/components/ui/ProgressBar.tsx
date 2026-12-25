@@ -45,7 +45,7 @@ export function ProgressBar({
         <div className="flex items-center justify-between gap-2 text-xs">
           {label ? <span className="text-text-secondary">{label}</span> : <span />}
           {valueLabel ? (
-            <span className="font-mono text-text-secondary tabular-nums">
+            <span className="text-text-secondary tabular-nums">
               {valueLabel}
             </span>
           ) : null}
@@ -57,7 +57,7 @@ export function ProgressBar({
         aria-valuemin={0}
         aria-valuemax={safeMax}
         aria-valuenow={Math.min(safeMax, Math.max(0, value))}
-        className="h-2 w-full overflow-hidden rounded-full bg-bg-elevated"
+        className="h-2.5 w-full overflow-hidden rounded-full border border-border-subtle bg-bg-elevated/80 p-[1.5px]"
       >
         <div
           className={cn(

@@ -5,6 +5,12 @@ import { cn } from "@/lib/cn";
 
 export type SegmentedArcTone = "accent" | "warning" | "success";
 
+export type SecondaryArcRing = {
+  value: number;
+  max: number;
+  stroke: string;
+};
+
 const TONE_COLOR_VAR: Record<SegmentedArcTone, string> = {
   accent: "var(--color-accent)",
   warning: "var(--color-status-warning)",
@@ -16,6 +22,7 @@ export type SegmentedArcGaugeProps = {
   max: number;
   segments?: number;
   tone?: SegmentedArcTone;
+  secondaryRings?: ReadonlyArray<SecondaryArcRing>;
   centerTop?: ReactNode;
   centerValue: ReactNode;
   centerSubtitle?: ReactNode;
@@ -23,95 +30,114 @@ export type SegmentedArcGaugeProps = {
   className?: string;
 };
 
-function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
-  const rad = (angleDeg * Math.PI) / 180;
-  return {
-    x: cx + r * Math.cos(rad),
-    y: cy - r * Math.sin(rad),
-  };
-}
+const SWEEP_DEG = 232;
+const START_ROTATE_DEG = 154;
 
-function describeArc(
-  cx: number,
-  cy: number,
-  r: number,
-  startDeg: number,
-  endDeg: number,
-) {
-  const start = polarToCartesian(cx, cy, r, startDeg);
-  const end = polarToCartesian(cx, cy, r, endDeg);
-  return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 0 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+function buildArcMetrics(radius: number, value: number, max: number) {
+  const safeMax = max > 0 ? max : 1;
+  const ratio = Math.min(1, Math.max(0, value / safeMax));
+  const circumference = 2 * Math.PI * radius;
+  const trackLength = circumference * (SWEEP_DEG / 360);
+  const fillLength = trackLength * ratio;
+  return { circumference, trackLength, fillLength };
 }
 
 export function SegmentedArcGauge({
   value,
   max,
-  segments = 10,
   tone = "accent",
+  secondaryRings,
   centerTop,
   centerValue,
   centerSubtitle,
   ariaLabel,
   className,
 }: SegmentedArcGaugeProps) {
-  const safeMax = max > 0 ? max : 1;
-  const ratio = Math.min(1, Math.max(0, value / safeMax));
-  const exactFilled = ratio * segments;
-  const fullFilled = Math.floor(exactFilled);
-  const partialFill = exactFilled - fullFilled;
-
-  const cx = 140;
-  const cy = 146;
-  const r = 108;
-  const startAngle = 171;
-  const endAngle = 9;
-  const step = segments > 1 ? (startAngle - endAngle) / (segments - 1) : 0;
-  const halfCoreArc = 2.1;
-
+  const cx = 148;
+  const cy = 128;
+  const primaryRadius = 112;
+  const primaryMetrics = buildArcMetrics(primaryRadius, value, max);
   const activeStroke = TONE_COLOR_VAR[tone];
+
+  const rings = secondaryRings ?? [];
 
   return (
     <div className={cn("relative mx-auto w-full max-w-[300px]", className)}>
       <svg
-        viewBox="0 0 280 162"
+        viewBox="0 0 296 210"
         className="h-auto w-full overflow-visible"
         role="img"
         aria-label={ariaLabel}
       >
-        {Array.from({ length: segments }, (_, index) => {
-          const centerDeg = startAngle - index * step;
-          const d = describeArc(
-            cx,
-            cy,
-            r,
-            centerDeg + halfCoreArc,
-            centerDeg - halfCoreArc,
-          );
-          const isLit = index < fullFilled;
-          const isPartial = index === fullFilled && partialFill >= 0.15;
+        {/* Outer Primary Calorie Arc */}
+        <circle
+          cx={cx}
+          cy={cy}
+          r={primaryRadius}
+          fill="none"
+          stroke="var(--color-border-strong)"
+          strokeOpacity="0.45"
+          strokeWidth="13"
+          strokeLinecap="round"
+          strokeDasharray={`${primaryMetrics.trackLength.toFixed(2)} ${primaryMetrics.circumference.toFixed(2)}`}
+          transform={`rotate(${START_ROTATE_DEG} ${cx} ${cy})`}
+        />
+        <circle
+          cx={cx}
+          cy={cy}
+          r={primaryRadius}
+          fill="none"
+          stroke={activeStroke}
+          strokeWidth="13"
+          strokeLinecap="round"
+          strokeDasharray={`${primaryMetrics.fillLength.toFixed(2)} ${primaryMetrics.circumference.toFixed(2)}`}
+          transform={`rotate(${START_ROTATE_DEG} ${cx} ${cy})`}
+          className="transition-[stroke-dasharray,stroke] duration-500 ease-out motion-reduce:transition-none"
+        />
 
+        {/* Optional Inner Concentric Macro Arcs */}
+        {rings.slice(0, 2).map((ring, idx) => {
+          const r = idx === 0 ? 92 : 74;
+          const sw = idx === 0 ? 10.5 : 8.5;
+          const m = buildArcMetrics(r, ring.value, ring.max);
           return (
-            <path
-              key={index}
-              d={d}
-              fill="none"
-              stroke={isLit || isPartial ? activeStroke : "var(--color-bg-elevated)"}
-              strokeOpacity={isLit ? 1 : isPartial ? Math.max(0.35, partialFill) : 1}
-              strokeWidth="22"
-              strokeLinecap="round"
-              className="transition-[stroke,stroke-opacity] duration-300 ease-out motion-reduce:transition-none"
-            />
+            <g key={idx}>
+              <circle
+                cx={cx}
+                cy={cy}
+                r={r}
+                fill="none"
+                stroke="var(--color-border-strong)"
+                strokeOpacity="0.32"
+                strokeWidth={sw}
+                strokeLinecap="round"
+                strokeDasharray={`${m.trackLength.toFixed(2)} ${m.circumference.toFixed(2)}`}
+                transform={`rotate(${START_ROTATE_DEG} ${cx} ${cy})`}
+              />
+              <circle
+                cx={cx}
+                cy={cy}
+                r={r}
+                fill="none"
+                stroke={ring.stroke}
+                strokeWidth={sw}
+                strokeLinecap="round"
+                strokeDasharray={`${m.fillLength.toFixed(2)} ${m.circumference.toFixed(2)}`}
+                transform={`rotate(${START_ROTATE_DEG} ${cx} ${cy})`}
+                className="transition-[stroke-dasharray,stroke] duration-500 ease-out motion-reduce:transition-none"
+              />
+            </g>
           );
         })}
       </svg>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-1 flex flex-col items-center justify-end text-center">
+      <div className="pointer-events-none absolute inset-x-0 top-[34%] flex flex-col items-center justify-center px-6 text-center">
         {centerTop ? <div className="mb-1">{centerTop}</div> : null}
-        <div className="font-mono text-3xl font-bold tracking-tight text-text-primary tabular-nums sm:text-[2rem]">
+        <div className="text-3xl font-extrabold tracking-tight text-text-primary tabular-nums sm:text-[2.15rem]">
           {centerValue}
         </div>
         {centerSubtitle ? (
-          <div className="mt-0.5 font-mono text-xs tabular-nums">
+          <div className="mt-1 text-[11px] font-medium tabular-nums">
             {centerSubtitle}
           </div>
         ) : null}

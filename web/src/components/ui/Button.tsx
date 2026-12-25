@@ -7,7 +7,7 @@ export type ButtonVariant = "primary" | "secondary" | "ghost";
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: "pill-cta font-semibold disabled:opacity-50",
   secondary:
-    "btn-press border border-border-subtle bg-bg-elevated text-text-primary font-medium hover:border-border-strong hover:bg-bg-surface disabled:opacity-50",
+    "btn-press glass-pill text-text-primary font-medium hover:border-border-strong disabled:opacity-50",
   ghost:
     "btn-press bg-transparent text-text-secondary font-medium hover:bg-bg-elevated hover:text-text-primary disabled:opacity-50",
 };

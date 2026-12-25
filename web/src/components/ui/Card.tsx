@@ -1,13 +1,14 @@
 import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
-export type CardVariant = "default" | "glass" | "accent" | "warning";
+export type CardVariant = "default" | "glass" | "accent" | "obsidian" | "warning";
 
 const CARD_VARIANT_CLASSES: Record<CardVariant, string> = {
-  default: "surface-card border border-border-subtle bg-bg-surface",
+  default: "glass-surface",
   glass: "glass-surface",
   accent: "glass-card-accent",
-  warning: "surface-card border border-status-warning/60 bg-bg-surface",
+  obsidian: "glass-obsidian",
+  warning: "glass-surface border-status-warning/60",
 };
 
 export type CardProps = HTMLAttributes<HTMLDivElement> & {
@@ -24,7 +25,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-xl",
+        "rounded-[24px]",
         CARD_VARIANT_CLASSES[variant],
         padded && "p-5 sm:p-6",
         className,

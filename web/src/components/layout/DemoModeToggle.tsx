@@ -22,21 +22,29 @@ export function DemoModeToggle({
       aria-label="Toggle Demo Mode"
       onClick={toggleDemoMode}
       className={cn(
-        "inline-flex min-h-11 cursor-pointer items-center justify-between gap-2.5 rounded-lg border px-3 text-xs font-medium transition-colors",
+        "glass-pill inline-flex min-h-11 cursor-pointer items-center justify-between gap-2.5 rounded-full px-3.5 text-xs font-semibold transition-colors",
         demoMode
-          ? "border-status-warning/60 bg-bg-elevated text-text-primary"
-          : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary",
+          ? "border-accent/40 text-text-primary"
+          : "text-text-secondary hover:border-border-strong hover:text-text-primary",
         !compact && "w-full",
         className,
       )}
     >
-      <span>{compact ? "Demo" : "Demo Mode"}</span>
+      <span className="inline-flex items-center gap-1.5">
+        {demoMode ? (
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 rounded-full bg-accent-text"
+          />
+        ) : null}
+        {compact ? "Demo" : "Demo Mode"}
+      </span>
       <span
         className={cn(
-          "rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums",
+          "rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums",
           demoMode
-            ? "bg-status-warning/15 text-status-warning"
-            : "bg-bg-surface text-text-muted",
+            ? "bg-accent/20 text-accent-text"
+            : "bg-bg-elevated text-text-muted",
         )}
       >
         {demoMode ? "ON" : "OFF"}

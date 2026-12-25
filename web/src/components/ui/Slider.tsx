@@ -45,7 +45,7 @@ export function Slider({
         >
           {label}
         </label>
-        <span className="font-mono text-lg font-bold text-accent-text tabular-nums">
+        <span className="rounded-full bg-text-primary px-3 py-1 text-sm font-extrabold text-bg-canvas tabular-nums">
           {formatValue(clamped)}
         </span>
       </div>
@@ -63,11 +63,11 @@ export function Slider({
           style={{
             background: `linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) ${percent}%, var(--color-border-strong) ${percent}%, var(--color-border-strong) 100%)`,
           }}
-          className="h-2 w-full cursor-pointer appearance-none rounded-full border border-border-subtle accent-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-text disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-2.5 w-full cursor-pointer appearance-none rounded-full border border-border-subtle accent-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-text disabled:cursor-not-allowed disabled:opacity-50"
         />
       </div>
 
-      <div className="flex items-center justify-between font-mono text-xs text-text-muted tabular-nums">
+      <div className="flex items-center justify-between text-xs font-medium text-text-muted tabular-nums">
         <span>{minLabel}</span>
         <span>{maxLabel}</span>
       </div>
@@ -88,10 +88,10 @@ export function Slider({
                 aria-pressed={active}
                 onClick={() => onChange(preset)}
                 className={cn(
-                  "min-h-11 min-w-11 flex-1 cursor-pointer rounded-lg border px-2 font-mono text-xs font-medium tabular-nums transition-all duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50",
+                  "min-h-11 min-w-11 flex-1 cursor-pointer rounded-full border px-2 text-xs font-semibold tabular-nums transition-all duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50",
                   active
-                    ? "border-accent bg-accent text-accent-fg font-semibold"
-                    : "border-border-subtle bg-bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",
+                    ? "pill-cta border-transparent"
+                    : "glass-pill text-text-secondary hover:border-border-strong hover:text-text-primary",
                 )}
               >
                 {preset}x
