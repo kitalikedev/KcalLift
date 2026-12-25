@@ -4,7 +4,7 @@ import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-plus-jakarta-sans",
   display: "swap",
 });
@@ -22,8 +22,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0B0B10" },
-    { media: "(prefers-color-scheme: light)", color: "#F4F5FA" },
+    { media: "(prefers-color-scheme: dark)", color: "#09090E" },
+    { media: "(prefers-color-scheme: light)", color: "#E4E6F0" },
   ],
   colorScheme: "dark light",
   width: "device-width",
@@ -46,7 +46,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col bg-bg-canvas text-text-primary font-sans">
+      <body className="flex min-h-full flex-col bg-bg-canvas font-sans text-text-primary">
         {children}
       </body>
     </html>
