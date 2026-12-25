@@ -110,7 +110,7 @@ export function MealReviewSheet({ review, actions }: MealReviewSheetProps) {
         />
 
         {portionMultiplier !== 1 ? (
-          <p className="font-mono text-[11px] text-text-secondary tabular-nums">
+          <p className="text-[11px] font-medium text-text-secondary tabular-nums">
             1.00x baseline:{" "}
             <span className="text-text-primary">
               {formatNumber(baseCalories)} kcal
@@ -122,7 +122,7 @@ export function MealReviewSheet({ review, actions }: MealReviewSheetProps) {
           </p>
         ) : null}
 
-        <div className="grid grid-cols-4 gap-2 border-t border-border-subtle pt-3 font-mono text-xs tabular-nums">
+        <div className="grid grid-cols-4 gap-2 border-t border-border-subtle pt-3 text-xs tabular-nums">
           <div>
             <p className="text-text-muted">Calories</p>
             <p className="mt-0.5 text-base font-bold text-accent-text">

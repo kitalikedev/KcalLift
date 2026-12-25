@@ -42,14 +42,14 @@ export function SevenDayTrendChart({
   );
 
   return (
-    <Card className="space-y-5">
+    <Card className="space-y-5 rounded-[26px]">
       <CardHeader className="flex-wrap items-center">
         <div>
           <CardTitle>This Week Progress</CardTitle>
           {selected ? (
             <p className="mt-1 text-xs text-text-secondary tabular-nums">
               {selected.label} ({selected.date}):{" "}
-              <span className="whitespace-nowrap font-semibold text-text-primary">
+              <span className="whitespace-nowrap font-bold text-text-primary">
                 {formatNumber(selected.calories)} kcal
               </span>
             </p>
@@ -60,23 +60,25 @@ export function SevenDayTrendChart({
         </Badge>
       </CardHeader>
 
-      {/* Rounded Vertical Capsule Bar Chart (Liquid Glass Telemetry Signature) */}
+      {/* Minimalist Vertical Capsule Bar Chart (No Neon Glows) */}
       <div
         role="img"
         aria-label="Seven day calorie intake trend"
-        className="relative grid grid-cols-7 items-end gap-2 pt-4"
+        className="relative grid grid-cols-7 items-end gap-2 pt-3"
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 border-t border-dashed border-border-strong"
+          className="pointer-events-none absolute inset-x-1 border-t border-dashed border-border-strong"
           style={{
-            bottom: `${Math.min(100, Math.round((targetCalories / maxCal) * 100)) * 0.72 + 44}px`,
+            bottom: `${Math.min(100, Math.round((targetCalories / maxCal) * 100)) * 0.96 + 44}px`,
           }}
         />
         {safePoints.map((pt, idx) => {
           const active = idx === activeIndex;
-          const pct = Math.max(12, Math.min(100, Math.round((pt.calories / maxCal) * 100)));
-          const hit = pt.calories > 0 && Math.abs(pt.calories - targetCalories) <= Math.max(150, targetCalories * 0.12);
+          const pct = Math.max(
+            pt.calories > 0 ? 10 : 0,
+            Math.min(100, Math.round((pt.calories / maxCal) * 100)),
+          );
           const over = pt.calories > targetCalories * 1.12;
 
           return (
@@ -85,36 +87,27 @@ export function SevenDayTrendChart({
               type="button"
               aria-pressed={active}
               onClick={() => setSelectedIndex(idx)}
-              className="group flex min-h-[156px] cursor-pointer flex-col items-center justify-end gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-accent-text"
+              className="group flex min-h-[148px] cursor-pointer flex-col items-center justify-end gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-accent-text"
             >
-              <div className="flex h-28 w-full items-end justify-center gap-1.5">
+              <div className="flex h-24 w-3 items-end overflow-hidden rounded-full bg-bg-elevated/80 ring-1 ring-border-subtle">
                 <span
                   className={cn(
-                    "w-2.5 origin-bottom rounded-full transition-all duration-300 ease-out group-hover:scale-y-[1.06] sm:w-3",
+                    "w-full rounded-full transition-[height,background-color] duration-300 ease-out motion-reduce:transition-none",
                     over
                       ? "bg-status-warning"
                       : active
-                        ? "bg-accent shadow-[0_6px_16px_rgba(109,94,248,0.35)]"
-                        : hit
-                          ? "bg-accent-text/90"
-                          : "bg-accent-text/45 group-hover:bg-accent-text/75",
+                        ? "bg-accent"
+                        : "bg-macro-carbs/85 group-hover:bg-accent-text",
                   )}
                   style={{ height: `${pct}%` }}
-                />
-                <span
-                  className={cn(
-                    "hidden w-2.5 origin-bottom rounded-full transition-all duration-300 ease-out group-hover:scale-y-[1.08] sm:block",
-                    active ? "bg-accent-text" : "bg-bg-elevated group-hover:bg-border-strong",
-                  )}
-                  style={{ height: `${Math.max(14, Math.min(100, Math.round(pct * 0.82)))}%` }}
                 />
               </div>
               <span
                 className={cn(
-                  "inline-flex min-h-8 min-w-11 items-center justify-center rounded-full px-2 text-xs font-medium tabular-nums transition-all duration-150",
+                  "inline-flex min-h-8 min-w-10 items-center justify-center rounded-full px-2 text-xs font-semibold tabular-nums transition-colors",
                   active
-                    ? "pill-cta font-semibold"
-                    : "border border-border-subtle bg-bg-elevated text-text-muted group-hover:text-text-primary",
+                    ? "pill-cta"
+                    : "text-text-secondary group-hover:bg-bg-elevated group-hover:text-text-primary",
                 )}
               >
                 {pt.label}
@@ -127,27 +120,27 @@ export function SevenDayTrendChart({
       {/* Bottom 3-Column Summary */}
       <div className="grid grid-cols-3 gap-4 border-t border-border-subtle pt-4 tabular-nums">
         <div>
-          <p className="text-lg font-bold text-text-primary">
+          <p className="text-lg font-extrabold text-text-primary">
             {formatNumber(avgCalories)}{" "}
-            <span className="text-xs font-normal text-text-muted">kcal</span>
+            <span className="text-xs font-medium text-text-secondary">kcal</span>
           </p>
-          <p className="text-xs text-text-muted">Daily Average</p>
+          <p className="text-xs text-text-secondary">Daily Average</p>
         </div>
         <div>
-          <p className="text-lg font-bold text-text-primary">
+          <p className="text-lg font-extrabold text-text-primary">
             {onTargetDays}{" "}
-            <span className="text-xs font-normal text-text-muted">
+            <span className="text-xs font-medium text-text-secondary">
               / {safePoints.length || 7}
             </span>
           </p>
-          <p className="text-xs text-text-muted">On Target</p>
+          <p className="text-xs text-text-secondary">On Target</p>
         </div>
         <div>
-          <p className="text-lg font-bold text-accent-text">
+          <p className="text-lg font-extrabold text-accent-text">
             {loggedPoints.length}{" "}
-            <span className="text-xs font-normal text-text-muted">days</span>
+            <span className="text-xs font-medium text-text-secondary">days</span>
           </p>
-          <p className="text-xs text-text-muted">Logged</p>
+          <p className="text-xs text-text-secondary">Logged</p>
         </div>
       </div>
     </Card>

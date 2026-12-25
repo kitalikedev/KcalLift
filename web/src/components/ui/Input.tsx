@@ -87,9 +87,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={error || helperText ? feedbackId : undefined}
           className={cn(
-            "min-h-11 w-full rounded-lg border bg-bg-elevated px-3.5 text-sm text-text-primary placeholder:text-text-muted transition-colors focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+            "min-h-11 w-full rounded-xl border bg-bg-elevated/70 px-3.5 text-base text-text-primary placeholder:text-text-muted transition-colors focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm",
             error ? "border-status-danger" : "border-border-subtle",
-            numeric && "font-mono tabular-nums",
+            numeric && "tabular-nums",
             Boolean(unit || endAdornment) && "pr-12",
             className,
           )}
@@ -97,7 +97,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         />
         {endAdornment ??
           (unit ? (
-            <span className="pointer-events-none absolute right-3.5 font-mono text-xs text-text-muted tabular-nums">
+            <span className="pointer-events-none absolute right-3.5 text-xs font-medium text-text-muted tabular-nums">
               {unit}
             </span>
           ) : null)}
@@ -136,7 +136,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={error || helperText ? feedbackId : undefined}
           className={cn(
-            "min-h-24 w-full rounded-lg border bg-bg-elevated px-3.5 py-2.5 text-sm leading-relaxed text-text-primary placeholder:text-text-muted transition-colors focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+            "min-h-24 w-full rounded-xl border bg-bg-elevated/70 px-3.5 py-2.5 text-base leading-relaxed text-text-primary placeholder:text-text-muted transition-colors focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm",
             error ? "border-status-danger" : "border-border-subtle",
             className,
           )}

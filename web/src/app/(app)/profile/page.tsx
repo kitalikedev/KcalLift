@@ -58,7 +58,7 @@ export default function ProfilePage() {
             <span className="font-medium">{statusMessage}</span>
           </div>
           {targetDelta ? (
-            <p className="pl-6 font-mono text-[11px] text-text-secondary tabular-nums">
+            <p className="pl-6 text-[11px] font-medium text-text-secondary tabular-nums">
               TDEE {formatNumber(targetDelta.prevTdee)} &rarr;{" "}
               <span className="text-text-primary">
                 {formatNumber(targetDelta.nextTdee)} kcal

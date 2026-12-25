@@ -65,19 +65,19 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="glass-nav flex items-center gap-1 rounded-full p-1">
           <button
             type="button"
             aria-label="Previous day"
             onClick={() => shiftDate(-1)}
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-bg-surface text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary"
           >
-            <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
+            <ChevronLeft className="h-4 w-4" strokeWidth={1.9} />
           </button>
           <Button
-            variant={isToday ? "primary" : "secondary"}
+            variant={isToday ? "primary" : "ghost"}
             onClick={goToToday}
-            className="text-xs"
+            className="px-5 text-xs"
           >
             Today
           </Button>
@@ -85,9 +85,9 @@ export default function DashboardPage() {
             type="button"
             aria-label="Next day"
             onClick={() => shiftDate(1)}
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-bg-surface text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary"
           >
-            <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+            <ChevronRight className="h-4 w-4" strokeWidth={1.9} />
           </button>
         </div>
       </div>
@@ -101,12 +101,12 @@ export default function DashboardPage() {
           {/* Left Primary Telemetry Column (7/12) */}
           <div className="space-y-6 lg:col-span-7">
             {/* Hero Frosted Liquid Glass Calorie Arc Card */}
-            <Card variant="accent" className="space-y-6 rounded-[24px]">
+            <Card variant="accent" className="space-y-5 rounded-[28px]">
               <div className="flex items-center justify-between gap-2">
-                <span className="rounded-full border border-border-strong bg-bg-elevated/60 px-3 py-1 text-xs font-medium text-text-primary backdrop-blur-md">
+                <span className="glass-pill rounded-full px-3 py-1 text-xs font-semibold text-text-primary">
                   Remaining Today
                 </span>
-                <span className="text-xs font-medium text-text-secondary tabular-nums">
+                <span className="text-xs font-semibold text-text-secondary tabular-nums">
                   {Math.round(
                     (summary.consumed_calories / Math.max(1, summary.target_calories)) *
                       100,
@@ -118,11 +118,22 @@ export default function DashboardPage() {
               <SegmentedArcGauge
                 value={summary.consumed_calories}
                 max={summary.target_calories}
-                segments={10}
                 tone={isOverBudget ? "warning" : "accent"}
+                secondaryRings={[
+                  {
+                    value: summary.consumed_protein_g,
+                    max: summary.target_protein_g,
+                    stroke: "var(--color-macro-carbs)",
+                  },
+                  {
+                    value: summary.consumed_carbs_g,
+                    max: summary.target_carbs_g,
+                    stroke: "var(--color-macro-fat)",
+                  },
+                ]}
                 ariaLabel={`Consumed ${summary.consumed_calories} of ${summary.target_calories} kcal`}
                 centerTop={
-                  <div className="flex flex-col items-center gap-1">
+                  <div className="flex flex-col items-center gap-0.5">
                     <Flame
                       className={
                         isOverBudget
@@ -132,7 +143,7 @@ export default function DashboardPage() {
                       strokeWidth={2}
                       aria-hidden="true"
                     />
-                    <span className="text-xs text-text-muted">
+                    <span className="text-[11px] font-medium text-text-secondary">
                       {isToday ? "Consumed Today" : selectedDate}
                     </span>
                   </div>
@@ -140,7 +151,7 @@ export default function DashboardPage() {
                 centerValue={
                   <>
                     {formatNumber(summary.consumed_calories)}{" "}
-                    <span className="text-sm font-normal text-text-muted">kcal</span>
+                    <span className="text-sm font-semibold text-text-secondary">kcal</span>
                   </>
                 }
                 centerSubtitle={
@@ -150,21 +161,26 @@ export default function DashboardPage() {
                     </span>
                   ) : (
                     <span className="text-accent-text">
-                      Goal {formatNumber(summary.target_calories)} kcal &bull;{" "}
+                      Goal {formatNumber(summary.target_calories)} &bull;{" "}
                       {formatNumber(summary.remaining_calories)} left
                     </span>
                   )
                 }
               />
 
-              {/* Full-Width '+' Quick-Log Action Bar */}
+              {/* Full-Width Sculpted Quick-Log Pill CTA */}
               <Link
                 href="/log"
                 prefetch
                 aria-label="Quick log a meal"
-                className="glass-pill flex min-h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold text-text-primary transition-all duration-150 hover:border-accent/60 hover:text-accent-text active:scale-[0.99]"
+                className="glass-pill relative flex min-h-12 w-full items-center justify-center rounded-full px-14 text-sm font-semibold text-text-primary transition-all duration-150 hover:border-border-strong hover:text-accent-text active:scale-[0.99]"
               >
-                <Plus className="h-4 w-4 text-accent-text" strokeWidth={2.25} aria-hidden="true" />
+                <span
+                  aria-hidden="true"
+                  className="pill-cta absolute left-1.5 flex h-9 w-9 items-center justify-center rounded-full"
+                >
+                  <Plus className="h-4 w-4" strokeWidth={2.4} />
+                </span>
                 <span>Quick Log Meal</span>
               </Link>
 

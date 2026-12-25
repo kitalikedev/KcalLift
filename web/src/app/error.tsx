@@ -42,7 +42,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
         </p>
 
         {error.digest ? (
-          <p className="mt-4 rounded-lg border border-border-subtle bg-bg-elevated px-3 py-2 font-mono text-xs text-text-muted tabular-nums">
+          <p className="mt-4 rounded-xl border border-border-subtle bg-bg-elevated px-3 py-2 text-xs font-medium text-text-secondary tabular-nums">
             Reference: {error.digest}
           </p>
         ) : null}

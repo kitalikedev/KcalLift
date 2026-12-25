@@ -81,7 +81,7 @@ export default function WorkoutsPage() {
                 {tab.count ? (
                   <span
                     className={cn(
-                      "rounded-full px-2 py-0.5 font-mono text-[11px] tabular-nums",
+                      "rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
                       selected
                         ? "bg-accent/15 text-accent-text"
                         : "bg-bg-elevated text-text-muted",

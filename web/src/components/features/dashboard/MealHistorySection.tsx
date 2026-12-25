@@ -56,13 +56,6 @@ const CALORIE_RANGE_OPTIONS: ReadonlyArray<{
   { value: "over_800", label: "> 800 kcal" },
 ];
 
-const MEAL_RIM_CLASSES: Record<MealType, string> = {
-  breakfast: "rim-amber",
-  lunch: "rim-violet",
-  dinner: "rim-mint",
-  snack: "rim-amber",
-};
-
 const PORTION_PRESETS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 
 export function MealHistorySection({
@@ -186,10 +179,10 @@ export function MealHistorySection({
                 aria-pressed={active}
                 onClick={() => onUpdateFilter("meal_type", opt.value)}
                 className={cn(
-                  "min-h-11 cursor-pointer rounded-full border px-3.5 text-xs font-medium transition-all duration-150",
+                  "min-h-11 cursor-pointer rounded-full border px-3.5 text-xs font-semibold transition-all duration-150",
                   active
-                    ? "border-accent bg-accent text-accent-fg font-semibold"
-                    : "border-border-subtle bg-bg-elevated text-text-secondary hover:border-border-strong hover:text-text-primary",
+                    ? "pill-cta border-transparent"
+                    : "glass-pill text-text-secondary hover:border-border-strong hover:text-text-primary",
                 )}
               >
                 {opt.label}
@@ -208,10 +201,10 @@ export function MealHistorySection({
                   aria-pressed={filters.dateScope === scope}
                   onClick={() => onUpdateFilter("dateScope", scope)}
                   className={cn(
-                    "min-h-11 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-colors",
+                    "min-h-11 cursor-pointer rounded-full border px-3.5 text-xs font-semibold transition-colors",
                     filters.dateScope === scope
-                      ? "border-accent/50 bg-accent/12 text-accent-text font-semibold"
-                      : "border-border-subtle bg-bg-elevated text-text-secondary hover:text-text-primary",
+                      ? "border-accent/50 bg-accent/16 text-accent-text"
+                      : "glass-pill text-text-secondary hover:text-text-primary",
                   )}
                 >
                   {scope === "selected_day" ? "Selected Date" : "All Logged Dates"}
@@ -313,10 +306,7 @@ export function MealHistorySection({
               <Card
                 key={meal.id}
                 padded={false}
-                className={cn(
-                  "card-hover overflow-hidden rounded-[20px] p-4",
-                  MEAL_RIM_CLASSES[meal.meal_type],
-                )}
+                className="card-hover overflow-hidden rounded-[22px] p-4"
               >
                 {/* Top Row: Circular Thumb + Title/Type + Right kcal & % of goal */}
                 <div className="flex items-start justify-between gap-3">
@@ -327,17 +317,17 @@ export function MealHistorySection({
                         src={meal.image_url}
                         alt={meal.title}
                         loading="lazy"
-                        className="h-12 w-12 shrink-0 rounded-full border border-border-subtle object-cover"
+                        className="h-11 w-11 shrink-0 rounded-full border border-border-subtle object-cover"
                       />
                     ) : (
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-elevated text-accent-text">
-                        <Utensils className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                      <div className="glass-pill flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-accent-text">
+                        <Utensils className="h-4.5 w-4.5" strokeWidth={1.85} aria-hidden="true" />
                       </div>
                     )}
 
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="truncate text-sm font-semibold text-text-primary">
+                        <h3 className="truncate text-sm font-bold text-text-primary">
                           {meal.title}
                         </h3>
                         {meal.portion_multiplier !== 1 ? (
@@ -346,59 +336,59 @@ export function MealHistorySection({
                           </Badge>
                         ) : null}
                       </div>
-                      <p className="mt-0.5 font-mono text-[11px] capitalize text-text-muted tabular-nums">
+                      <p className="mt-0.5 text-[11px] font-medium capitalize text-text-secondary tabular-nums">
                         {meal.meal_type} &bull; {meal.logged_date}
                       </p>
                     </div>
                   </div>
 
-                  <div className="shrink-0 text-right font-mono tabular-nums">
-                    <p className="text-base font-bold text-text-primary">
+                  <div className="shrink-0 text-right tabular-nums">
+                    <p className="text-base font-extrabold text-text-primary">
                       {formatNumber(meal.total_calories)}{" "}
-                      <span className="text-xs font-normal text-text-muted">kcal</span>
+                      <span className="text-xs font-medium text-text-secondary">kcal</span>
                     </p>
-                    <p className="text-[11px] font-medium text-accent-text">
+                    <p className="text-[11px] font-semibold text-accent-text">
                       {pctOfGoal}% of goal
                     </p>
                   </div>
                 </div>
 
-                {/* 3-Column Macro Footer + Inline Actions */}
+                {/* 3-Column Tonal Macro Footer + Inline Actions */}
                 <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
-                  <div className="grid grid-cols-3 gap-4 font-mono text-xs tabular-nums">
+                  <div className="grid grid-cols-3 gap-4 text-xs tabular-nums">
                     <div>
-                      <span className="block text-[10px] text-text-muted">Protein</span>
-                      <span className="font-semibold text-macro-protein">
+                      <span className="block text-[10px] font-semibold text-text-muted">Protein</span>
+                      <span className="font-bold text-accent-text">
                         {meal.total_protein_g}g
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[10px] text-text-muted">Carbs</span>
-                      <span className="font-semibold text-macro-carbs">
+                      <span className="block text-[10px] font-semibold text-text-muted">Carbs</span>
+                      <span className="font-bold text-text-primary">
                         {meal.total_carbs_g}g
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[10px] text-text-muted">Fat</span>
-                      <span className="font-semibold text-macro-fat">
+                      <span className="block text-[10px] font-semibold text-text-muted">Fat</span>
+                      <span className="font-bold text-text-secondary">
                         {meal.total_fat_g}g
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     {meal.items.length > 0 ? (
                       <button
                         type="button"
                         aria-expanded={isExpanded}
                         aria-label={`${isExpanded ? "Hide" : "Show"} items for ${meal.title}`}
                         onClick={() => setExpandedMealId(isExpanded ? null : meal.id)}
-                        className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary"
+                        className="glass-pill flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary"
                       >
                         {isExpanded ? (
-                          <ChevronUp className="h-4 w-4" strokeWidth={1.75} />
+                          <ChevronUp className="h-4 w-4" strokeWidth={1.85} />
                         ) : (
-                          <ChevronDown className="h-4 w-4" strokeWidth={1.75} />
+                          <ChevronDown className="h-4 w-4" strokeWidth={1.85} />
                         )}
                       </button>
                     ) : null}
@@ -407,23 +397,23 @@ export function MealHistorySection({
                       aria-label={`Edit ${meal.title}`}
                       onClick={() => openEdit(meal)}
                       disabled={isMutating}
-                      className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary disabled:opacity-50"
+                      className="glass-pill flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-text-secondary transition-colors hover:border-border-strong hover:text-text-primary disabled:opacity-50"
                     >
-                      <Pencil className="h-4 w-4" strokeWidth={1.75} />
+                      <Pencil className="h-4 w-4" strokeWidth={1.85} />
                     </button>
                     <button
                       type="button"
                       aria-label={`Delete ${meal.title}`}
                       onClick={() => void onDeleteMeal(meal.id)}
                       disabled={isMutating}
-                      className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-bg-elevated hover:text-status-danger disabled:opacity-50"
+                      className="glass-pill flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-text-secondary transition-colors hover:border-status-danger/50 hover:text-status-danger disabled:opacity-50"
                     >
-                      <Trash2 className="h-4 w-4" strokeWidth={1.75} />
+                      <Trash2 className="h-4 w-4" strokeWidth={1.85} />
                     </button>
                   </div>
                 </div>
 
-                {/* Expandable Itemized Breakdown (Haulix Accordion Pattern) */}
+                {/* Expandable Itemized Breakdown */}
                 {isExpanded && meal.items.length > 0 ? (
                   <div className="animate-fade-slide-up mt-3 divide-y divide-border-subtle border-t border-border-subtle pt-2">
                     {meal.items.map((item) => (
@@ -432,15 +422,15 @@ export function MealHistorySection({
                         className="flex items-center justify-between gap-2 py-2 text-xs"
                       >
                         <div className="min-w-0">
-                          <p className="truncate font-medium text-text-primary">
+                          <p className="truncate font-semibold text-text-primary">
                             {item.name}
                           </p>
-                          <p className="font-mono text-[11px] text-text-muted tabular-nums">
+                          <p className="text-[11px] text-text-secondary tabular-nums">
                             {item.portion_text} &bull; P {item.protein_g}g &bull; C{" "}
                             {item.carbs_g}g &bull; F {item.fat_g}g
                           </p>
                         </div>
-                        <span className="shrink-0 font-mono font-semibold text-text-secondary tabular-nums">
+                        <span className="shrink-0 font-bold text-text-primary tabular-nums">
                           {formatNumber(item.calories)} kcal
                         </span>
                       </div>

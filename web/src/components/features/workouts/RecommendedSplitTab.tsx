@@ -62,7 +62,7 @@ export function RecommendedSplitTab({
             <CardTitle>{program.name}</CardTitle>
             <CardDescription className="mt-1">{program.summary}</CardDescription>
           </div>
-          <Badge tone="accent" mono>
+          <Badge tone="accent">
             Match {program.match_score}/100
           </Badge>
         </CardHeader>
@@ -86,13 +86,13 @@ export function RecommendedSplitTab({
         <ProgressBar
           value={recommendation.completed_this_week}
           max={recommendation.target_days_per_week}
-          tone="success"
+          tone="accent"
           label="Weekly Consistency"
           valueLabel={`${recommendation.completed_this_week} / ${recommendation.target_days_per_week} sessions`}
         />
       </Card>
 
-      {/* Weekly Check-In Pill Capsules */}
+      {/* Weekly Check-In Vertical Pill Capsules */}
       <div className="flex gap-2.5 overflow-x-auto pb-1">
         {dayIndexes.map((dayIdx) => {
           const first = program.sessions.find((s) => s.day_index === dayIdx);
@@ -107,28 +107,28 @@ export function RecommendedSplitTab({
               aria-pressed={active}
               onClick={() => onSelectDay(dayIdx)}
               className={cn(
-                "btn-press flex min-h-[76px] min-w-[104px] shrink-0 cursor-pointer flex-col items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-xs font-semibold",
+                "btn-press flex min-h-[88px] min-w-[96px] shrink-0 cursor-pointer flex-col items-center justify-between gap-2 rounded-[22px] border px-3 py-3 text-xs font-semibold",
                 active
                   ? "pill-cta border-transparent"
-                  : "border-border-subtle bg-bg-surface text-text-secondary hover:border-border-strong hover:text-text-primary",
+                  : "glass-pill text-text-secondary hover:border-border-strong hover:text-text-primary",
               )}
             >
-              <span>D{dayIdx} &middot; {first?.session_title?.split(" ")[0] ?? `Day ${dayIdx}`}</span>
               <span
                 aria-hidden="true"
                 className={cn(
-                  "flex h-5 w-5 items-center justify-center rounded-full",
+                  "flex h-8 w-8 items-center justify-center rounded-full",
                   done
                     ? active
-                      ? "bg-white text-accent"
-                      : "bg-text-primary text-bg-canvas"
+                      ? "bg-white text-[#5B4CE6]"
+                      : "bg-accent/18 text-accent-text"
                     : active
-                      ? "bg-white/25"
-                      : "bg-bg-elevated",
+                      ? "bg-white/24 text-white"
+                      : "bg-bg-elevated text-text-muted",
                 )}
               >
-                {done ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : null}
+                {done ? <Check className="h-4 w-4" strokeWidth={2.5} /> : null}
               </span>
+              <span>D{dayIdx} &middot; {first?.session_title?.split(" ")[0] ?? `Day ${dayIdx}`}</span>
             </button>
           );
         })}
@@ -169,7 +169,7 @@ export function RecommendedSplitTab({
                     <h3 className="text-sm font-semibold text-text-primary">
                       {item.exercise.name}
                     </h3>
-                    <p className="mt-0.5 font-mono text-xs text-accent-text tabular-nums">
+                    <p className="mt-0.5 text-xs font-semibold text-accent-text tabular-nums">
                       {item.sets} sets &times; {item.reps} &bull; Rest {item.rest_sec}s
                     </p>
                   </div>

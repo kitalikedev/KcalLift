@@ -145,7 +145,7 @@ export function ExerciseLibraryTab({
 
         <div className="flex items-center justify-between text-xs text-text-muted">
           <div className="flex items-center gap-2">
-            <span className="font-mono tabular-nums">
+            <span className="tabular-nums">
               Showing {exercises.length} exercises
             </span>
             {isRefreshing ? (
@@ -201,7 +201,7 @@ export function ExerciseLibraryTab({
                   tone="accent"
                 />
               </div>
-              <p className="font-mono text-xs text-accent-text tabular-nums">
+              <p className="text-xs font-semibold text-accent-text tabular-nums">
                 {ex.default_sets} sets &times; {ex.default_reps} &bull; Rest{" "}
                 {ex.rest_sec}s
               </p>

@@ -59,7 +59,7 @@ function WeightSparkline({ entries }: { entries: WeightLog[] }) {
   return (
     <div className="space-y-2 border-y border-border-subtle py-3.5">
       <div className="flex items-center justify-between text-xs">
-        <span className="font-mono text-[11px] uppercase tracking-wider text-text-muted">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
           Recent Trend ({ordered.length} logs)
         </span>
         <Badge
@@ -172,14 +172,14 @@ export function WeightCheckInCard({
               className="flex items-center justify-between py-2.5 text-xs"
             >
               <div className="space-y-0.5">
-                <span className="font-mono text-text-primary tabular-nums">
+                <span className="text-text-primary tabular-nums">
                   {entry.logged_date}
                 </span>
                 {entry.note ? (
                   <p className="text-text-muted">{entry.note}</p>
                 ) : null}
               </div>
-              <span className="font-mono text-sm font-semibold text-accent-text tabular-nums">
+              <span className="text-sm font-bold text-accent-text tabular-nums">
                 {entry.weight_kg} kg
               </span>
             </div>
