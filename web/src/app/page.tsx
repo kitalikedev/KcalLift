@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Camera, Dumbbell, Flame, Play, SlidersHorizontal } from "lucide-react";
 import { WorkflowShowcase } from "@/components/features/landing/WorkflowShowcase";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { KcalLiftLogo } from "@/components/ui";
 
 const CAPABILITIES = [
   {
@@ -46,9 +47,7 @@ export default function HomePage() {
             prefetch
             className="flex min-h-11 items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-accent-text"
           >
-            <span className="pill-cta flex h-9 w-9 items-center justify-center rounded-full">
-              <Flame className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            </span>
+            <KcalLiftLogo size={36} />
             <span className="text-lg font-bold tracking-tight text-text-primary">
               KcalLift
             </span>
