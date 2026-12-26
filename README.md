@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="web/public/brand/kcallift-logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="web/public/brand/kcallift-logo-light.svg" />
+    <img src="web/public/brand/kcallift-logo-dark.svg" alt="KcalLift logo" width="84" height="84" />
+  </picture>
+</p>
+
 # KcalLift — AI Calorie Tracking & Adaptive Fitness Coach
 
 A mobile-first fitness and nutrition platform combining instant AI meal logging (via photo or natural-language notes), Mifflin-St Jeor TDEE/macro planning, and adaptive workout recommendations—built with a **2-Repo API-First architecture** (`backend/` + `web/`) ready for cross-platform **Expo Mobile (`KcalLift-mobile`)** post-v1.0.

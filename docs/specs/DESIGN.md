@@ -55,6 +55,11 @@ Declared in `web/src/app/globals.css` via `@theme` with `html[data-theme="light"
 - Rendered **strictly** behind `/` (Hero section) and `/dashboard` (User Home) using theme-calibrated `opacity`, desaturation/grayscale filter, and protective gradient scrims (`z-0` backdrop behind `z-10` UI).
 - Focused task routes (`/log`, `/workouts`, `/profile`, `/onboarding`) keep a calm backdrop-free studio canvas.
 
+### Brand Mark (`KcalLiftLogo`)
+- **Geometry**: `232°` concentric 3-ring arc (`start = 154°`, Outer 42% Crisp Violet / Middle 64% Studio Ink / Inner 35% Muted Slate) framing a `-35°` Kinetic Lift dumbbell with violet shaft accent.
+- **Single Source of Truth**: Reusable SSR-safe component `web/src/components/ui/KcalLiftLogo.tsx` (`tone="auto" | "dark"`), static SVG exports in `web/public/brand/` (`kcallift-logo-dark.svg`, `kcallift-logo-light.svg`, `kcallift-icon.svg`), and Next.js icons (`web/src/app/icon.svg`, `web/src/app/apple-icon.png`).
+- **Usage Rule**: Reserve `KcalLiftLogo` for brand headers, authentication shells, README banners, and favicons; never place it on a solid `--color-accent` background where the outer violet arc loses contrast (use a neutral/obsidian surface or transparent glass header).
+
 ---
 
 ## 3. Sculpted Component Patterns
