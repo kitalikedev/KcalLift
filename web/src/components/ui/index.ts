@@ -21,6 +21,7 @@ export {
   type InputProps,
   type TextareaProps,
 } from "./Input";
+export { KcalLiftLogo, type KcalLiftLogoProps } from "./KcalLiftLogo";
 export { PasswordInput, type PasswordInputProps } from "./PasswordInput";
 export {
   ProgressBar,

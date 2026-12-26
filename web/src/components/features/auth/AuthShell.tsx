@@ -2,9 +2,8 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Flame } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
-import { Card, InlineErrorBanner } from "@/components/ui";
+import { Card, InlineErrorBanner, KcalLiftLogo } from "@/components/ui";
 
 type AuthShellProps = {
   title: string;
@@ -34,9 +33,7 @@ export function AuthShell({
             prefetch
             className="inline-flex min-h-11 items-center gap-2.5 rounded-lg"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-accent-fg">
-              <Flame className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-            </span>
+            <KcalLiftLogo size={38} />
             <span className="text-lg font-bold tracking-tight text-text-primary">
               KcalLift
             </span>

@@ -4,11 +4,11 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AlertTriangle, Flame, LogOut, Plus } from "lucide-react";
+import { AlertTriangle, LogOut, Plus } from "lucide-react";
 import { DemoModeToggle } from "@/components/layout/DemoModeToggle";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { APP_NAV_ITEMS } from "@/components/layout/navigation";
-import { ToastViewport, getButtonClassName } from "@/components/ui";
+import { KcalLiftLogo, ToastViewport, getButtonClassName } from "@/components/ui";
 import { useDemoMode } from "@/hooks/useDemoMode";
 import { useProfileTargets } from "@/hooks/useProfileTargets";
 import { cn } from "@/lib/cn";
@@ -62,9 +62,9 @@ export function AppShell({ children }: AppShellProps) {
             prefetch
             title="KcalLift Dashboard"
             aria-label="KcalLift Dashboard"
-            className="pill-cta flex h-11 w-11 items-center justify-center rounded-[15px]"
+            className="flex h-11 w-11 items-center justify-center rounded-[15px] border border-white/14 bg-[#10111C] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_6px_16px_rgba(0,0,0,0.3)] transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
           >
-            <Flame className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+            <KcalLiftLogo size={32} tone="dark" />
           </Link>
 
           <nav aria-label="Workspace sections" className="flex flex-col items-center gap-2.5">
@@ -166,9 +166,7 @@ export function AppShell({ children }: AppShellProps) {
             prefetch
             className="flex min-h-11 items-center gap-2"
           >
-            <span className="pill-cta flex h-8 w-8 items-center justify-center rounded-[10px]">
-              <Flame className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            </span>
+            <KcalLiftLogo size={32} />
             <span className="text-sm font-bold tracking-tight text-text-primary">
               KcalLift
             </span>
