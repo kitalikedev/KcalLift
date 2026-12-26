@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="KcalLift App Icon">
+  <title>KcalLift App Icon</title>
+  <defs>
+    <linearGradient id="kc-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#161726" />
+      <stop offset="100%" stop-color="#0A0B12" />
+    </linearGradient>
+    <linearGradient id="kc-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.20)" />
+      <stop offset="100%" stop-color="rgba(255,255,255,0.04)" />
+    </linearGradient>
+    <radialGradient id="kc-glow" cx="50%" cy="22%" r="60%">
+      <stop offset="0%" stop-color="#6D5EF8" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#6D5EF8" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#kc-bg)" stroke="url(#kc-rim)" stroke-width="1.5" />
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#kc-glow)" />
+  <circle cx="64" cy="68" r="43" fill="none" stroke="rgba(255,255,255,0.11)" stroke-width="7.4" stroke-linecap="round" stroke-dasharray="174.11 270.18" transform="rotate(154 64 68)" />
+  <circle cx="64" cy="68" r="43" fill="none" stroke="#6D5EF8" stroke-width="7.4" stroke-linecap="round" stroke-dasharray="73.13 270.18" transform="rotate(154 64 68)" />
+  <circle cx="64" cy="68" r="33" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="6.2" stroke-linecap="round" stroke-dasharray="133.62 207.35" transform="rotate(154 64 68)" />
+  <circle cx="64" cy="68" r="33" fill="none" stroke="#E2E4F0" stroke-width="6.2" stroke-linecap="round" stroke-dasharray="85.52 207.35" transform="rotate(154 64 68)" />
+  <circle cx="64" cy="68" r="24" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="5.2" stroke-linecap="round" stroke-dasharray="97.18 150.80" transform="rotate(154 64 68)" />
+  <circle cx="64" cy="68" r="24" fill="none" stroke="#7C819A" stroke-width="5.2" stroke-linecap="round" stroke-dasharray="34.01 150.80" transform="rotate(154 64 68)" />
+  <g transform="translate(64 69) rotate(-35) scale(0.86) translate(-64 -69)">
+    <rect x="54" y="66.5" width="20" height="5" rx="2.5" fill="#ABA2FF" />
+    <rect x="50.5" y="58" width="5.5" height="22" rx="2.75" fill="#F4F5FA" />
+    <rect x="72" y="58" width="5.5" height="22" rx="2.75" fill="#F4F5FA" />
+    <rect x="44.5" y="61.5" width="4.5" height="15" rx="2.25" fill="#F4F5FA" />
+    <rect x="79" y="61.5" width="4.5" height="15" rx="2.25" fill="#F4F5FA" />
+  </g>
+</svg>
